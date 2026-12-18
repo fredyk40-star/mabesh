@@ -1,0 +1,233 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../local/app_database.dart';
+
+/// Result of one push-then-pull cycle, shown on the dashboard.
+class SyncResult {
+  const SyncResult({
+    this.pushed = 0,
+    this.failed = 0,
+    this.pulledMembers = 0,
+    this.pulledPayments = 0,
+    this.errors = const <String>[],
+  });
+
+  final int pushed;
+  final int failed;
+  final int pulledMembers;
+  final int pulledPayments;
+  final List<String> errors;
+
+  String get summary =>
+      'Synced $pushed item(s), pulled $pulledMembers member(s) '
+      'and $pulledPayments payment(s).';
+}
+
+/// FIFO outbox push (with private Storage photo upload) followed by a pull.
+class SyncService {
+  SyncService({
+    SupabaseClient? client,
+    AppDatabase? database,
+  })  : _database = database ?? AppDatabase(),
+        _injectedClient = client;
+
+  static const _photosBucket = 'member-photos';
+
+  final AppDatabase _database;
+  final SupabaseClient? _injectedClient;
+
+  SupabaseClient get _supabase => _injectedClient ?? Supabase.instance.client;
+
+  Future<SyncResult> syncNow() async {
+    final errors = <String>[];
+    var pushed = 0;
+    var failed = 0;
+
+    for (final item in await _database.pendingOutbox()) {
+      try {
+        if (item.entityType == 'member') {
+          await _pushMember(item);
+        } else if (item.entityType == 'welfare_payment') {
+          await _pushPayment(item);
+        }
+        pushed++;
+      } catch (e) {
+        failed++;
+        errors.add('${item.entityType}: $e');
+      }
+    }
+
+    var members = 0;
+    var payments = 0;
+    try {
+      members = await _pullMembers();
+      payments = await _pullPayments();
+    } catch (e) {
+      errors.add('Pull: $e');
+    }
+
+    return SyncResult(
+      pushed: pushed,
+      failed: failed,
+      pulledMembers: members,
+      pulledPayments: payments,
+      errors: errors,
+    );
+  }
+
+  // -------------------------------------------------------------------
+  // Push
+  // -------------------------------------------------------------------
+
+  Future<void> _pushMember(SyncOutboxItem item) async {
+    final payload = jsonDecode(item.payload) as Map<String, dynamic>;
+    final id = payload['id'] as String;
+    String? photoPath;
+
+    final localPath = payload['local_photo_path'] as String?;
+    if (localPath != null && File(localPath).existsSync()) {
+      photoPath = '$id.jpg';
+      final bytes = await File(localPath).readAsBytes();
+      await _supabase.storage.from(_photosBucket).uploadBinary(
+            photoPath,
+            bytes,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
+          );
+    }
+
+    final row = <String, dynamic>{
+      'id': id,
+      'full_name': payload['full_name'],
+      'phone': payload['phone'],
+      'group_name': payload['group_name'],
+      'status': 'pending',
+    };
+    if (photoPath != null) row['photo_url'] = photoPath;
+
+    final saved = await _supabase
+        .from('members')
+        .upsert(row, onConflict: 'id')
+        .select()
+        .single();
+
+    await _database.applySyncedMemberCode(
+      id,
+      memberCode: saved['member_code'] as String,
+      photoUrl: (saved['photo_url'] as String?) ?? photoPath,
+    );
+    await _database.markOutboxSynced(item.id);
+  }
+
+  Future<void> _pushPayment(SyncOutboxItem item) async {
+    final payload = jsonDecode(item.payload) as Map<String, dynamic>;
+    final operation = item.operation;
+
+    final row = <String, dynamic>{
+      'id': payload['id'],
+      'idempotency_key': payload['idempotency_key'],
+    };
+    if (operation == 'void') {
+      row['status'] = 'voided';
+      row['void_reason'] = payload['void_reason'];
+    } else {
+      row.addAll({
+        'member_id': payload['member_id'],
+        'year': payload['year'],
+        'month': payload['month'],
+        'amount': payload['amount'],
+        'status': 'paid',
+        'recorded_by': payload['recorded_by'],
+      });
+    }
+
+    await _supabase
+        .from('welfare_payments')
+        .upsert(row, onConflict: 'id')
+        .select();
+
+    if (operation != 'void') {
+      await _database.markPaymentSynced(payload['id'] as String);
+    }
+    await _database.markOutboxSynced(item.id);
+  }
+
+  // -------------------------------------------------------------------
+  // Pull — locally pending rows are never overwritten
+  // -------------------------------------------------------------------
+
+  Future<int> _pullMembers() async {
+    final pendingIds = (await _database.pendingOutbox())
+        .where((item) => item.entityType == 'member')
+        .map((item) => item.entityId)
+        .toSet();
+
+    final rows = await _supabase.from('members').select();
+    var pulled = 0;
+    for (final row in rows) {
+      final id = row['id'] as String;
+      if (pendingIds.contains(id)) continue;
+      await _database.upsertRemoteMember(
+        id: id,
+        memberCode: row['member_code'] as String?,
+        fullName: row['full_name'] as String,
+        phone: row['phone'] as String?,
+        groupName: row['group_name'] as String?,
+        photoUrl: row['photo_url'] as String?,
+        status: row['status'] as String?,
+        updatedAt: _readDate(row['updated_at']),
+      );
+      pulled++;
+    }
+    return pulled;
+  }
+
+  Future<int> _pullPayments() async {
+    final pendingIds = (await _database.pendingOutbox())
+        .where((item) => item.entityType == 'welfare_payment')
+        .map((item) => item.entityId)
+        .toSet();
+
+    final rows = await _supabase.from('welfare_payments').select();
+    var pulled = 0;
+    for (final row in rows) {
+      final id = row['id'] as String;
+      if (pendingIds.contains(id)) continue;
+      await _database.upsertRemotePayment(
+        id: id,
+        memberId: row['member_id'] as String,
+        year: (row['year'] as num).toInt(),
+        month: (row['month'] as num).toInt(),
+        amount: (row['amount'] as num).toDouble(),
+        status: row['status'] as String,
+        voidReason: row['void_reason'] as String?,
+        idempotencyKey: row['idempotency_key'] as String?,
+        updatedAt: _readDate(row['updated_at']),
+      );
+      pulled++;
+    }
+    return pulled;
+  }
+
+  DateTime _readDate(dynamic value) {
+    if (value is String) return DateTime.tryParse(value) ?? DateTime.now();
+    return DateTime.now();
+  }
+
+  /// Signed URL for a private bucket photo (valid for 7 days).
+  Future<String?> photoUrl(String? path) async {
+    if (path == null || path.isEmpty) return null;
+    try {
+      return await _supabase.storage
+          .from(_photosBucket)
+          .createSignedUrl(path, 60 * 60 * 24 * 7);
+    } catch (_) {
+      return null;
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# Environment files and local credentials
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Web portal dependencies and build output
+web_portal/node_modules/
+web_portal/.next/
+web_portal/out/
+web_portal/.vercel/
+
+# Flutter/Dart build output
+treasurer_app/.dart_tool/
+treasurer_app/.flutter-plugins-dependencies
+treasurer_app/.pub-cache/
+treasurer_app/.pub/
+treasurer_app/build/
+treasurer_app/coverage/
+
+# OS files
+.DS_Store
+Thumbs.db
