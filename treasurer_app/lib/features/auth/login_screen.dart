@@ -75,7 +75,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool get _hasConfig {
     if (AppConstants.hasSupabaseConfig) return true;
-    _showMessage('Supabase keys are not configured. Ask your administrator to add --dart-define values.');
+    _showMessage(
+      'Supabase keys are not configured. Ask your administrator to add --dart-define values.',
+    );
     return false;
   }
 
@@ -94,10 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => HomeShell(
-            year: year,
-            database: _database,
-          ),
+          builder: (_) => HomeShell(year: year, database: _database),
         ),
       );
     }
@@ -207,9 +206,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
                       ),
-                      onPressed: () => setState(
-                        () => _obscurePassword = !_obscurePassword,
-                      ),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
                 ),
@@ -294,7 +292,11 @@ class _PinEntryDialogState extends State<_PinEntryDialog> {
           labelText: 'Offline PIN',
           counterText: '',
           suffixIcon: IconButton(
-            icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+            icon: Icon(
+              _obscure
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
             onPressed: () => setState(() => _obscure = !_obscure),
           ),
         ),

@@ -261,7 +261,7 @@ class _LandingVideoScreenState extends State<LandingVideoScreen>
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Ghana Muslim Prison Commission',
+                      'Gentil Ministry & Prayer Camp',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.92),

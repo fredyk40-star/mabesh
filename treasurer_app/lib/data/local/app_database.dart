@@ -11,7 +11,8 @@ part 'app_database.g.dart';
 /// Member records cached locally for offline-first access.
 ///
 /// `status` stays `pending` until the sync engine receives the server-assigned
-/// `member_code` (GMPC-0001). Until then the UI shows a "Pending ID" badge.
+/// `member_code` (for example GMPC-12345678). Until then the UI shows a
+/// "Pending ID" badge.
 @DataClassName('Member')
 class Members extends Table {
   TextColumn get id => text()();

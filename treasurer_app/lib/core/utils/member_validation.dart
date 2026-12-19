@@ -2,11 +2,7 @@ import '../models/member_details.dart';
 
 /// Member profile field options and validation shared by the app forms.
 /// Keep options in sync with `web_portal/src/lib/memberValidation.ts`.
-const List<String> kGenderOptions = [
-  'Male',
-  'Female',
-  'Prefer not to say',
-];
+const List<String> kGenderOptions = ['Male', 'Female', 'Prefer not to say'];
 
 const List<String> kMaritalStatusOptions = [
   'Single',
@@ -41,10 +37,7 @@ bool isValidGhanaPhone(String? input) {
   return RegExp(r'^0\d{9}$').hasMatch(digits);
 }
 
-String? validateGhanaPhone(
-  String? input, {
-  bool required = false,
-}) {
+String? validateGhanaPhone(String? input, {bool required = false}) {
   final raw = (input ?? '').trim();
   if (raw.isEmpty) {
     return required ? 'Enter a phone number.' : null;
@@ -111,9 +104,7 @@ String? validateMemberDetails(
     if (dob.year < 1900) return 'Enter a valid date of birth.';
   }
 
-  final emergencyPhoneError = validateGhanaPhone(
-    details.emergencyContactPhone,
-  );
+  final emergencyPhoneError = validateGhanaPhone(details.emergencyContactPhone);
   if (emergencyPhoneError != null) return emergencyPhoneError;
 
   if (details.membershipStartDate != null) {

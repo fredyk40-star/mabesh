@@ -28,12 +28,17 @@ class GmpcPageHeader extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [GmpcColors.primaryDark, GmpcColors.primary, GmpcColors.accent],
+          colors: [
+            GmpcColors.primaryDark,
+            GmpcColors.primary,
+            GmpcColors.accent,
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius:
-            BorderRadius.vertical(bottom: Radius.circular(GmpcSizes.radiusHeader)),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(GmpcSizes.radiusHeader),
+        ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
       child: Column(
@@ -75,10 +80,7 @@ class GmpcPageHeader extends StatelessWidget {
               ...actions,
             ],
           ),
-          if (child != null) ...[
-            const SizedBox(height: 14),
-            child!,
-          ],
+          if (child != null) ...[const SizedBox(height: 14), child!],
         ],
       ),
     );

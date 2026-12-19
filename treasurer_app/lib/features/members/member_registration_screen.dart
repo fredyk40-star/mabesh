@@ -17,10 +17,7 @@ import 'member_photo_service.dart';
 /// Registers a member offline first. The GMPC code arrives from Supabase on
 /// sync; until then the dashboard shows a "Pending ID" badge.
 class MemberRegistrationScreen extends StatefulWidget {
-  const MemberRegistrationScreen({
-    super.key,
-    required this.database,
-  });
+  const MemberRegistrationScreen({super.key, required this.database});
 
   final AppDatabase database;
 
@@ -208,17 +205,16 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
                           size: 64,
                           color: GmpcColors.textSecondary,
                         )
-                      : Image.file(
-                          File(_photoPath!),
-                          fit: BoxFit.contain,
-                        ),
+                      : Image.file(File(_photoPath!), fit: BoxFit.contain),
                 ),
               ),
               const SizedBox(height: GmpcSizes.gap),
               SizedBox(
                 height: GmpcSizes.minTapHeight,
                 child: OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _pickPhoto(ImageSource.camera),
+                  onPressed: _busy
+                      ? null
+                      : () => _pickPhoto(ImageSource.camera),
                   icon: const Icon(Icons.photo_camera),
                   label: const Text('Take Photo'),
                 ),
@@ -227,7 +223,9 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
               SizedBox(
                 height: GmpcSizes.minTapHeight,
                 child: OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _pickPhoto(ImageSource.gallery),
+                  onPressed: _busy
+                      ? null
+                      : () => _pickPhoto(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined),
                   label: const Text('Choose from Gallery'),
                 ),

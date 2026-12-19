@@ -8,9 +8,9 @@ class AuthService {
     SupabaseClient? client,
     FlutterSecureStorage? storage,
     LocalAuthentication? localAuth,
-  })  : _client = client ?? Supabase.instance.client,
-        _storage = storage ?? const FlutterSecureStorage(),
-        _localAuth = localAuth ?? LocalAuthentication();
+  }) : _client = client ?? Supabase.instance.client,
+       _storage = storage ?? const FlutterSecureStorage(),
+       _localAuth = localAuth ?? LocalAuthentication();
 
   final SupabaseClient _client;
   final FlutterSecureStorage _storage;
@@ -27,10 +27,7 @@ class AuthService {
   }
 
   Future<void> sendPasswordReset(String email, {String? redirectTo}) {
-    return _client.auth.resetPasswordForEmail(
-      email,
-      redirectTo: redirectTo,
-    );
+    return _client.auth.resetPasswordForEmail(email, redirectTo: redirectTo);
   }
 
   /// Persists the verified access token so biometric unlock can be trusted.

@@ -7,32 +7,37 @@ import 'package:gmpc_treasurer/data/services/live_date_service.dart';
 import 'package:gmpc_treasurer/features/dashboard/recent_payments_carousel.dart';
 
 Member _member(String id, String name) => Member(
-      id: id,
-      fullName: name,
-      status: 'active',
-      isActive: true,
-      consentGiven: false,
-      membershipType: 'member',
-      createdAt: DateTime(2026, 1, 1),
-    );
+  id: id,
+  fullName: name,
+  status: 'active',
+  isActive: true,
+  consentGiven: false,
+  membershipType: 'member',
+  createdAt: DateTime(2026, 1, 1),
+);
 
-WelfarePayment _payment(String id, String memberId, int month, double amount,
-        {String? note}) =>
-    WelfarePayment(
-      id: id,
-      memberId: memberId,
-      welfareYear: 2026,
-      month: month,
-      amount: amount,
-      status: 'paid',
-      note: note,
-      paidAt: DateTime(2026, month, 12),
-      synced: true,
-    );
+WelfarePayment _payment(
+  String id,
+  String memberId,
+  int month,
+  double amount, {
+  String? note,
+}) => WelfarePayment(
+  id: id,
+  memberId: memberId,
+  welfareYear: 2026,
+  month: month,
+  amount: amount,
+  status: 'paid',
+  note: note,
+  paidAt: DateTime(2026, month, 12),
+  synced: true,
+);
 
 void main() {
-  testWidgets('recent payments carousel fits, auto-slides and pauses',
-      (tester) async {
+  testWidgets('recent payments carousel fits, auto-slides and pauses', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

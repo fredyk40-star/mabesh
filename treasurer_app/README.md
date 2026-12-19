@@ -26,6 +26,13 @@ flutter build apk --dart-define-from-file=.env
 Use only the Supabase anon/publishable key here; never use the `service_role`
 key in the app.
 
+## Supabase migrations
+
+Apply database migrations in numeric order. After migration `007`, run
+[`008_random_member_codes.sql`](../supabase/migrations/008_random_member_codes.sql)
+in the Supabase SQL Editor to assign new members unique random eight-digit
+codes (for example, `GMPC-12345678`). Existing member codes are not changed.
+
 ## App icon and display name
 
 The square launcher icon is derived from `assets/images/logo.png` and saved as

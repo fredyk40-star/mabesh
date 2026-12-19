@@ -28,11 +28,9 @@ class SyncResult {
 
 /// FIFO outbox push (with private Storage photo upload) followed by a pull.
 class SyncService {
-  SyncService({
-    SupabaseClient? client,
-    AppDatabase? database,
-  })  : _database = database ?? AppDatabase(),
-        _injectedClient = client;
+  SyncService({SupabaseClient? client, AppDatabase? database})
+    : _database = database ?? AppDatabase(),
+      _injectedClient = client;
 
   static const _photosBucket = 'member-photos';
 
@@ -93,7 +91,9 @@ class SyncService {
     if (localPath != null && File(localPath).existsSync()) {
       photoPath = '$id.jpg';
       final bytes = await File(localPath).readAsBytes();
-      await _supabase.storage.from(_photosBucket).uploadBinary(
+      await _supabase.storage
+          .from(_photosBucket)
+          .uploadBinary(
             photoPath,
             bytes,
             fileOptions: const FileOptions(
@@ -162,17 +162,14 @@ class SyncService {
   /// Pushes year settings, including the public registration on/off switch.
   Future<void> _pushSettings(SyncOutboxItem item) async {
     final payload = jsonDecode(item.payload) as Map<String, dynamic>;
-    await _supabase.from('welfare_settings').upsert(
-      {
-        'year': payload['year'],
-        'monthly_amount': payload['monthly_amount'],
-        'annual_target': payload['annual_target'],
-        'carry_over_arrears': payload['carry_over_arrears'],
-        'registration_link_active': payload['registration_link_active'],
-        'configured_at': payload['configured_at'],
-      },
-      onConflict: 'year',
-    );
+    await _supabase.from('welfare_settings').upsert({
+      'year': payload['year'],
+      'monthly_amount': payload['monthly_amount'],
+      'annual_target': payload['annual_target'],
+      'carry_over_arrears': payload['carry_over_arrears'],
+      'registration_link_active': payload['registration_link_active'],
+      'configured_at': payload['configured_at'],
+    }, onConflict: 'year');
     await _database.markOutboxSynced(item.id);
   }
 

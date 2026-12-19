@@ -28,7 +28,11 @@ class ReportService {
       '${value.day.toString().padLeft(2, '0')}/'
       '${value.month.toString().padLeft(2, '0')}/${value.year}';
 
-  static Future<String> _write(String folder, String fileName, String text) async {
+  static Future<String> _write(
+    String folder,
+    String fileName,
+    String text,
+  ) async {
     final base = await getApplicationDocumentsDirectory();
     final dir = Directory('${base.path}${Platform.pathSeparator}$folder');
     if (!await dir.exists()) await dir.create(recursive: true);
@@ -56,7 +60,17 @@ class ReportService {
       });
 
     final lines = <String>[
-      _row(['Member', 'Code', 'Year', 'Month', 'Amount', 'Status', 'Date', 'Note', 'Void reason']),
+      _row([
+        'Member',
+        'Code',
+        'Year',
+        'Month',
+        'Amount',
+        'Status',
+        'Date',
+        'Note',
+        'Void reason',
+      ]),
     ];
     var paidTotal = 0.0;
     var paidCount = 0;
@@ -66,20 +80,31 @@ class ReportService {
         paidTotal += payment.amount;
         paidCount++;
       }
-      lines.add(_row([
-        member?.fullName ?? 'Unknown member',
-        member?.memberCode ?? '',
-        year,
-        monthLabels[payment.month - 1],
-        payment.amount.toStringAsFixed(2),
-        payment.status,
-        _date(payment.paidAt),
-        payment.note ?? '',
-        payment.voidReason ?? '',
-      ]));
+      lines.add(
+        _row([
+          member?.fullName ?? 'Unknown member',
+          member?.memberCode ?? '',
+          year,
+          monthLabels[payment.month - 1],
+          payment.amount.toStringAsFixed(2),
+          payment.status,
+          _date(payment.paidAt),
+          payment.note ?? '',
+          payment.voidReason ?? '',
+        ]),
+      );
     }
     lines.add('');
-    lines.add(_row(['Total paid', '', year, '', paidTotal.toStringAsFixed(2), '$paidCount payment(s)']));
+    lines.add(
+      _row([
+        'Total paid',
+        '',
+        year,
+        '',
+        paidTotal.toStringAsFixed(2),
+        '$paidCount payment(s)',
+      ]),
+    );
     return _write('reports', 'welfare_${year}_report.csv', lines.join('\n'));
   }
 
@@ -99,14 +124,16 @@ class ReportService {
     var paidTotal = 0.0;
     for (final payment in sorted) {
       if (payment.status == 'paid') paidTotal += payment.amount;
-      lines.add(_row([
-        monthLabels[payment.month - 1],
-        payment.amount.toStringAsFixed(2),
-        payment.status,
-        _date(payment.paidAt),
-        payment.note ?? '',
-        payment.voidReason ?? '',
-      ]));
+      lines.add(
+        _row([
+          monthLabels[payment.month - 1],
+          payment.amount.toStringAsFixed(2),
+          payment.status,
+          _date(payment.paidAt),
+          payment.note ?? '',
+          payment.voidReason ?? '',
+        ]),
+      );
     }
     lines.add('');
     lines.add(_row(['Total paid', paidTotal.toStringAsFixed(2)]));

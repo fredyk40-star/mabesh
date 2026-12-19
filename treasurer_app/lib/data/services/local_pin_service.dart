@@ -8,7 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// storage, so the real PIN is never saved on the device.
 class LocalPinService {
   LocalPinService({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
 
@@ -22,7 +22,9 @@ class LocalPinService {
 
   Future<void> setPin(String pin) async {
     final random = Random.secure();
-    final salt = base64Encode(List<int>.generate(16, (_) => random.nextInt(256)));
+    final salt = base64Encode(
+      List<int>.generate(16, (_) => random.nextInt(256)),
+    );
     final hash = _hash(salt, pin);
     await _storage.write(key: _saltKey, value: salt);
     await _storage.write(key: _hashKey, value: hash);

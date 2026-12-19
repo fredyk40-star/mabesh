@@ -32,11 +32,11 @@ class MemberPhotoService {
     if (bytes == null) return null;
 
     final documents = await getApplicationDocumentsDirectory();
-    final folder = Directory('${documents.path}${Platform.pathSeparator}member_photos');
-    await folder.create(recursive: true);
-    final target = File(
-      '${folder.path}${Platform.pathSeparator}$memberId.jpg',
+    final folder = Directory(
+      '${documents.path}${Platform.pathSeparator}member_photos',
     );
+    await folder.create(recursive: true);
+    final target = File('${folder.path}${Platform.pathSeparator}$memberId.jpg');
     await target.writeAsBytes(bytes);
     return target.path;
   }

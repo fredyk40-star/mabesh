@@ -13,9 +13,8 @@ class SyncStatusStore {
     return DateTime.tryParse(raw);
   }
 
-  Future<void> markSynced([DateTime? when]) =>
-      _storage.write(
-        key: _lastSyncKey,
-        value: (when ?? DateTime.now()).toIso8601String(),
-      );
+  Future<void> markSynced([DateTime? when]) => _storage.write(
+    key: _lastSyncKey,
+    value: (when ?? DateTime.now()).toIso8601String(),
+  );
 }

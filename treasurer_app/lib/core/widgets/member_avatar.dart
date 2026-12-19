@@ -108,10 +108,10 @@ class _MemberAvatarState extends State<MemberAvatar> {
     final initials = trimmed.isEmpty
         ? '?'
         : trimmed
-            .split(RegExp(r'\s+'))
-            .take(2)
-            .map((part) => part[0].toUpperCase())
-            .join();
+              .split(RegExp(r'\s+'))
+              .take(2)
+              .map((part) => part[0].toUpperCase())
+              .join();
     return CircleAvatar(
       radius: radius,
       backgroundColor: GmpcColors.primary.withValues(alpha: 0.12),

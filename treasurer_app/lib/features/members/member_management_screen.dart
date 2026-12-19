@@ -468,7 +468,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
     final phone = rawPhone.isEmpty ? null : normalizeGhanaPhone(rawPhone);
     final typedCode = _clean(_codeController.text);
     if (typedCode != null && !RegExp(r'^GMPC-\d{4,}$').hasMatch(typedCode)) {
-      _showMessage('Code format must look like GMPC-0001.');
+      _showMessage('Code format must look like GMPC-12345678.');
       return;
     }
     String? groupName;
@@ -699,7 +699,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
                 textCapitalization: TextCapitalization.characters,
                 decoration: const InputDecoration(
                   labelText: 'GMPC Code',
-                  hintText: 'GMPC-0001',
+                  hintText: 'GMPC-12345678',
                   prefixIcon: Icon(Icons.badge_outlined),
                 ),
               ),

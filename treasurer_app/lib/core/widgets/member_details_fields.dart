@@ -48,20 +48,22 @@ class _MemberDetailsFieldsState extends State<MemberDetailsFields> {
     final initial = widget.initial;
     _gender = initial.gender ?? '';
     _maritalStatus = initial.maritalStatus ?? '';
-    _membershipType =
-        kMembershipTypes.contains(initial.membershipType)
-            ? initial.membershipType
-            : 'member';
+    _membershipType = kMembershipTypes.contains(initial.membershipType)
+        ? initial.membershipType
+        : 'member';
     _dateOfBirth = initial.dateOfBirth;
     _membershipStartDate = initial.membershipStartDate;
     _consentGiven = initial.consentGiven;
     _emailController = TextEditingController(text: initial.email ?? '');
-    _addressController =
-        TextEditingController(text: initial.residentialAddress ?? '');
-    _emergencyNameController =
-        TextEditingController(text: initial.emergencyContactName ?? '');
-    _emergencyPhoneController =
-        TextEditingController(text: initial.emergencyContactPhone ?? '');
+    _addressController = TextEditingController(
+      text: initial.residentialAddress ?? '',
+    );
+    _emergencyNameController = TextEditingController(
+      text: initial.emergencyContactName ?? '',
+    );
+    _emergencyPhoneController = TextEditingController(
+      text: initial.emergencyContactPhone ?? '',
+    );
     _dobController = TextEditingController(
       text: _dateOfBirth == null ? '' : formatMemberDate(_dateOfBirth!),
     );
@@ -70,16 +72,21 @@ class _MemberDetailsFieldsState extends State<MemberDetailsFields> {
           ? ''
           : formatMemberDate(_membershipStartDate!),
     );
-    _occupationController =
-        TextEditingController(text: initial.occupation ?? '');
-    _nextKinNameController =
-        TextEditingController(text: initial.nextOfKinName ?? '');
-    _nextKinPhoneController =
-        TextEditingController(text: initial.nextOfKinPhone ?? '');
-    _nationalIdController =
-        TextEditingController(text: initial.nationalId ?? '');
-    _notesController =
-        TextEditingController(text: initial.treasurerNotes ?? '');
+    _occupationController = TextEditingController(
+      text: initial.occupation ?? '',
+    );
+    _nextKinNameController = TextEditingController(
+      text: initial.nextOfKinName ?? '',
+    );
+    _nextKinPhoneController = TextEditingController(
+      text: initial.nextOfKinPhone ?? '',
+    );
+    _nationalIdController = TextEditingController(
+      text: initial.nationalId ?? '',
+    );
+    _notesController = TextEditingController(
+      text: initial.treasurerNotes ?? '',
+    );
   }
 
   @override
@@ -126,7 +133,9 @@ class _MemberDetailsFieldsState extends State<MemberDetailsFields> {
         nationalId: clean(_nationalIdController),
         consentGiven: _consentGiven,
         membershipType: _membershipType,
-        treasurerNotes: widget.showTreasurerNotes ? clean(_notesController) : null,
+        treasurerNotes: widget.showTreasurerNotes
+            ? clean(_notesController)
+            : null,
       ),
     );
   }

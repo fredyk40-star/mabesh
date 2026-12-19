@@ -81,7 +81,9 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
     setState(() => _busy = true);
     try {
       await _client.auth.updateUser(UserAttributes(email: email));
-      await _finishHandover('Verification sent to $email. Confirm it to finish.');
+      await _finishHandover(
+        'Verification sent to $email. Confirm it to finish.',
+      );
     } catch (e) {
       _showMessage('Could not request the email change: $e');
     } finally {
@@ -167,10 +169,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
 
     return Scaffold(
       backgroundColor: GmpcColors.background,
-      appBar: AppBar(
-        title: const Text('Account Security'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Account Security'), centerTitle: true),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(GmpcSizes.pagePadding),
@@ -185,7 +184,10 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(currentEmail, style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                currentEmail,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 32),
               const Text('Change Email', style: TextStyle(fontSize: 20)),
               const SizedBox(height: 8),
@@ -240,10 +242,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                 'Changing either one signs out this device and removes saved '
                 'fingerprint access and offline PIN. The next treasurer sets '
                 'up fresh biometrics.',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: GmpcColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 16, color: GmpcColors.textSecondary),
               ),
               const SizedBox(height: 32),
               const Text('Offline PIN', style: TextStyle(fontSize: 20)),
@@ -251,9 +250,9 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
               Text(
                 _hasPin
                     ? 'A 4–6 digit PIN is set. Use it on the login screen to '
-                        'open the app without internet.'
+                          'open the app without internet.'
                     : 'Set a 4–6 digit PIN so you can open the app without '
-                        'internet after your first sign-in.',
+                          'internet after your first sign-in.',
                 style: const TextStyle(
                   fontSize: 15,
                   color: GmpcColors.textSecondary,

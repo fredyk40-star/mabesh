@@ -114,7 +114,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       case 'welfare_settings':
         return (
           title: 'Welfare settings saved',
-          detail: 'Year ${payload['year']}  •  '
+          detail:
+              'Year ${payload['year']}  •  '
               'GH₵ ${(payload['monthly_amount'] as num?)?.toStringAsFixed(0) ?? ''} per month',
           icon: Icons.tune_rounded,
           color: GmpcColors.primary,
@@ -143,27 +144,27 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
         child: !_loaded
             ? const Center(child: CircularProgressIndicator())
             : _items.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'No activity yet. Payments, voids and member edits show here.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 15,
-                          color: GmpcColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.all(GmpcSizes.pagePadding),
-                      itemCount: _items.length,
-                      itemBuilder: (context, index) => _tile(_items[index]),
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'No activity yet. Payments, voids and member edits show here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: GmpcColors.textSecondary,
                     ),
                   ),
+                ),
+              )
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(GmpcSizes.pagePadding),
+                  itemCount: _items.length,
+                  itemBuilder: (context, index) => _tile(_items[index]),
+                ),
+              ),
       ),
     );
   }
