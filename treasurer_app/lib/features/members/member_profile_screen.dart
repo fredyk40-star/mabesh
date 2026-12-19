@@ -41,7 +41,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   List<WelfarePayment> _payments = const [];
   WelfareSetting? _setting;
   bool _busy = false;
-  bool _smsEnabled = true;
+  SmsSendMode _smsMode = SmsSendMode.app;
 
   @override
   void initState() {
@@ -51,8 +51,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   }
 
   Future<void> _loadSmsPreference() async {
-    final enabled = await _smsPreference.isEnabled();
-    if (mounted) setState(() => _smsEnabled = enabled);
+    final mode = await _smsPreference.getMode();
+    if (mounted) setState(() => _smsMode = mode);
   }
 
   Future<void> _load() async {
@@ -103,7 +103,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     database: widget.database,
     year: widget.year,
     monthlyAmount: _monthlyAmount,
-    smsEnabled: _smsEnabled,
+    smsMode: _smsMode,
   );
 
   Future<void> _edit() async {

@@ -32,7 +32,7 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
   final _dates = const LiveDateService();
   late bool _carryOver;
   late bool _registrationOpen;
-  bool _smsEnabled = true;
+  SmsSendMode _smsMode = SmsSendMode.app;
   bool _saving = false;
   final _smsPreference = SmsPreference();
 
@@ -52,8 +52,8 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
     );
     _carryOver = existing?.carryOverUnpaid ?? false;
     _registrationOpen = existing?.registrationLinkActive ?? true;
-    _smsPreference.isEnabled().then((value) {
-      if (mounted) setState(() => _smsEnabled = value);
+    _smsPreference.getMode().then((value) {
+      if (mounted) setState(() => _smsMode = value);
     });
   }
 
@@ -91,7 +91,7 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
           configuredAt: existing?.configuredAt ?? DateTime.now(),
         ),
       );
-      await _smsPreference.setEnabled(_smsEnabled);
+      await _smsPreference.setMode(_smsMode);
       if (!mounted) return;
       if (_isEdit) {
         _showMessage('Welfare settings saved.');
@@ -100,10 +100,8 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
       }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => HomeShell(
-            year: widget.year,
-            database: widget.database,
-          ),
+          builder: (_) =>
+              HomeShell(year: widget.year, database: widget.database),
         ),
       );
     } catch (_) {
@@ -148,11 +146,16 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              const Text('Monthly Amount (GH₵)', style: TextStyle(fontSize: 18)),
+              const Text(
+                'Monthly Amount (GH₵)',
+                style: TextStyle(fontSize: 18),
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: _monthlyController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: GmpcSizes.gap),
@@ -174,8 +177,8 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
                     Text(
                       formatMoney(_annualTarget),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: GmpcColors.primary,
-                          ),
+                        color: GmpcColors.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -219,22 +222,59 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
                 ),
               ],
               const Divider(height: 32),
-              SwitchListTile.adaptive(
-                value: _smsEnabled,
-                onChanged: (value) => setState(() => _smsEnabled = value),
-                title: const Text(
-                  'Send Receipts and Reminders by SMS',
-                  style: TextStyle(fontSize: 16),
-                ),
-                subtitle: const Text(
-                  'Turn off to hide the SMS button. WhatsApp still works.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: GmpcColors.textSecondary,
+              const Text(
+                'Receipts and Reminders by SMS',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                "Auto-send uses this phone's SIM card. If there is no SIM/service/SMS permission or sending fails, the app will tell you.",
+                style: TextStyle(fontSize: 14, color: GmpcColors.textSecondary),
+              ),
+              const SizedBox(height: 8),
+              for (final mode in SmsSendMode.values)
+                InkWell(
+                  onTap: () => setState(() => _smsMode = mode),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            _smsMode == mode
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: _smsMode == mode
+                                ? GmpcColors.primary
+                                : GmpcColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                mode.label,
+                                style: const TextStyle(fontSize: 16),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                mode.description,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: GmpcColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                contentPadding: EdgeInsets.zero,
-              ),
               const SizedBox(height: 32),
               SizedBox(
                 height: GmpcSizes.minTapHeight,

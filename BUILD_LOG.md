@@ -1058,3 +1058,46 @@ Members, Manage Members, Member Profile, Welfare, Dashboard record-payment picke
 | `flutter build apk --debug --dart-define-from-file=.env` | PASS — `app-debug.apk` built |
 | `adb -s NW5QPQ196B083147 install -r app-debug.apk` | PASS — installed on device |
 | `adb shell monkey -p org.gmpc.gmpc_treasurer ...` | PASS — app launched on device |
+
+---
+
+## 2026-12-19 — SMS receipts/reminders: auto-send option (SIM) with failure feedback
+
+### Folder/file tree created or modified
+```
+./treasurer_app/
+├── android/app/src/main/
+│   ├── AndroidManifest.xml                          (modified: SEND_SMS permission + telephony feature optional)
+│   └── kotlin/org/gmpc/gmpc_treasurer/MainActivity.kt (modified: native MethodChannel gmpc/sms for SIM/permission/send)
+├── lib/
+│   ├── data/services/messaging_service.dart         (modified: SmsSendMode off/app/auto, legacy migration, auto-send + SMS-app fallback)
+│   └── features/
+│       ├── settings/welfare_setup_screen.dart      (modified: SMS mode picker Off/Open SMS app/Auto-send)
+│       ├── welfare/welfare_actions.dart             (modified: auto-send flow, failure dialog, Open SMS app fallback)
+│       ├── welfare/welfare_screen.dart              (modified: uses SmsSendMode)
+│       ├── welfare/arrears_screen.dart              (modified: uses SmsSendMode)
+│       ├── members/member_profile_screen.dart       (modified: uses SmsSendMode)
+│       └── dashboard/dashboard_screen.dart          (modified: uses SmsSendMode)
+./BUILD_LOG.md                                       (updated)
+```
+
+### Packages changed
+| Package | Change |
+|---|---|
+| — | No new dependencies (native Android MethodChannel + existing url_launcher) |
+
+### Summary
+- **Why it didn't auto-send before:** the app only opened the phone's SMS app with a prefilled message (`sms:` link); the treasurer had to tap Send. It used the device SIM via the SMS app, but the app had no `SEND_SMS` permission or send result.
+- **New SMS modes (Welfare Settings):** `Off` (hide SMS), `Open SMS app` (old behavior, default for existing users), `Auto-send (SIM)` (new). Existing `sms_share_enabled=true` migrates to Open SMS app; `false` migrates to Off.
+- **Auto-send:** on Android, requests SMS permission when needed, checks for an active SIM/SMS-capable device, sends via the device SIM (`SmsManager`, multipart supported), and shows a clear result (`SMS sent...` or failure reason). On failure, the treasurer sees the reason and can tap **Open SMS app** as fallback.
+- **Limits (honest):** the app cannot reliably detect airtime/SMS bundle balance before sending. It reports Android send/SIM/permission/service errors; when carrier credit is missing, the failure message tells the treasurer to check SIM service/SMS balance and try again or use SMS app.
+
+### Screens touched
+Welfare Settings, Welfare, Arrears, Member Profile, Dashboard/receipt & reminder SMS actions.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `flutter analyze` | PASS — No issues found |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — `app-debug.apk` built |
+| `adb -s NW5QPQ196B083147 install -r app-debug.apk` | PASS — installed on device |

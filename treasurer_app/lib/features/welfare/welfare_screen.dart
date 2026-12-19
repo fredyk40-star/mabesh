@@ -4,12 +4,13 @@ import '../../core/state/app_refresh.dart';
 import '../../core/theme/gmpc_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/member_avatar.dart';
-import '../../core/widgets/page_header.dart';
-import '../../core/widgets/year_switcher.dart';
 import '../../data/local/app_database.dart';
 import '../../data/services/live_date_service.dart';
 import '../../data/services/messaging_service.dart';
+import 'member_picker_sheet.dart';
 import 'welfare_actions.dart';
+
+enum _MemberFilter { all, needsFollowUp, upToDate }
 
 /// Welfare tab: choose a member and record or void their 12 monthly payments.
 class WelfareScreen extends StatefulWidget {
@@ -38,11 +39,13 @@ class _WelfareScreenState extends State<WelfareScreen> {
 
   List<Member> _members = const [];
   List<WelfarePayment> _payments = const [];
+  Map<String, List<WelfarePayment>> _paymentsByMember = const {};
   WelfareSetting? _setting;
   String? _selectedMemberId;
   int _pendingHidden = 0;
   bool _busy = false;
-  bool _smsEnabled = true;
+  SmsSendMode _smsMode = SmsSendMode.app;
+  _MemberFilter _memberFilter = _MemberFilter.all;
 
   @override
   void initState() {
@@ -73,8 +76,8 @@ class _WelfareScreenState extends State<WelfareScreen> {
   }
 
   Future<void> _loadSmsPreference() async {
-    final enabled = await _smsPreference.isEnabled();
-    if (mounted) setState(() => _smsEnabled = enabled);
+    final mode = await _smsPreference.getMode();
+    if (mounted) setState(() => _smsMode = mode);
   }
 
   Future<void> _load() async {
@@ -85,6 +88,11 @@ class _WelfareScreenState extends State<WelfareScreen> {
     ]);
     if (!mounted) return;
     final allMembers = results[0] as List<Member>;
+    final yearPayments = results[1] as List<WelfarePayment>;
+    final paymentsByMember = <String, List<WelfarePayment>>{};
+    for (final payment in yearPayments) {
+      (paymentsByMember[payment.memberId] ??= <WelfarePayment>[]).add(payment);
+    }
     setState(() {
       _pendingHidden = allMembers
           .where((member) => member.isActive && member.status == 'pending')
@@ -97,7 +105,8 @@ class _WelfareScreenState extends State<WelfareScreen> {
               (a, b) =>
                   a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
             );
-      _payments = results[1] as List<WelfarePayment>;
+      _payments = yearPayments;
+      _paymentsByMember = paymentsByMember;
       _setting = results[2] as WelfareSetting?;
       if (_selectedMemberId != null &&
           !_members.any((member) => member.id == _selectedMemberId)) {
@@ -108,14 +117,25 @@ class _WelfareScreenState extends State<WelfareScreen> {
 
   List<Member> get _filteredMembers {
     final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return _members;
     return _members
         .where(
           (member) =>
-              member.fullName.toLowerCase().contains(query) ||
-              (member.phone ?? '').toLowerCase().contains(query) ||
-              (member.memberCode ?? '').toLowerCase().contains(query) ||
-              (member.groupName ?? '').toLowerCase().contains(query),
+              (query.isEmpty ||
+                  member.fullName.toLowerCase().contains(query) ||
+                  (member.phone ?? '').toLowerCase().contains(query) ||
+                  (member.memberCode ?? '').toLowerCase().contains(query) ||
+                  (member.groupName ?? '').toLowerCase().contains(query)) &&
+              switch (_memberFilter) {
+                _MemberFilter.all => true,
+                _MemberFilter.needsFollowUp => WelfareActions.unpaidDueMonths(
+                  _paymentsFor(member.id),
+                  month: _dueThrough,
+                ).isNotEmpty,
+                _MemberFilter.upToDate => WelfareActions.unpaidDueMonths(
+                  _paymentsFor(member.id),
+                  month: _dueThrough,
+                ).isEmpty,
+              },
         )
         .toList();
   }
@@ -144,17 +164,42 @@ class _WelfareScreenState extends State<WelfareScreen> {
   }
 
   List<WelfarePayment> _paymentsFor(String memberId) =>
-      _payments.where((payment) => payment.memberId == memberId).toList();
+      _paymentsByMember[memberId] ?? const [];
 
-  int _paidMonthsFor(String memberId) => _payments
-      .where((p) => p.memberId == memberId && p.status == 'paid')
+  double get _collectedAmount => _payments
+      .where((payment) => payment.status == 'paid')
+      .fold(0.0, (total, payment) => total + payment.amount);
+
+  double get _outstandingAmount =>
+      _members.fold<int>(
+        0,
+        (total, member) =>
+            total +
+            WelfareActions.unpaidDueMonths(
+              _paymentsFor(member.id),
+              month: _dueThrough,
+            ).length,
+      ) *
+      _monthlyAmount;
+
+  int get _upToDateCount => _members
+      .where(
+        (member) => WelfareActions.unpaidDueMonths(
+          _paymentsFor(member.id),
+          month: _dueThrough,
+        ).isEmpty,
+      )
       .length;
+
+  int _paidMonthsFor(String memberId) => _paymentsFor(
+    memberId,
+  ).where((payment) => payment.status == 'paid').length;
 
   WelfareActions get _actions => WelfareActions(
     database: widget.database,
     year: widget.year,
     monthlyAmount: _monthlyAmount,
-    smsEnabled: _smsEnabled,
+    smsMode: _smsMode,
   );
 
   void _selectMember(Member member) {
@@ -166,6 +211,16 @@ class _WelfareScreenState extends State<WelfareScreen> {
         curve: Curves.easeOut,
       );
     }
+  }
+
+  Future<void> _openMemberPicker() async {
+    final member = await MemberPickerSheet.show(
+      context,
+      database: widget.database,
+      year: widget.year,
+    );
+    if (!mounted || member == null) return;
+    _selectMember(member);
   }
 
   Future<void> _onMonthTap(int month, WelfarePayment? payment) async {
@@ -211,82 +266,336 @@ class _WelfareScreenState extends State<WelfareScreen> {
         onRefresh: _load,
         child: ListView(
           controller: _scrollController,
-          padding: const EdgeInsets.only(bottom: 28),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
             _header(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                GmpcSizes.pagePadding,
-                16,
-                GmpcSizes.pagePadding,
-                0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _selectedBanner(selected),
-                  if (_pendingHidden > 0) ...[
-                    const SizedBox(height: 12),
-                    _pendingNotice(),
-                  ],
-                  const SizedBox(height: 12),
-                  _monthGrid(selected),
-                  const SizedBox(height: 8),
-                  Text(
-                    _isFutureYear
-                        ? 'This year has not started yet.'
-                        : 'Tap an open month to record. Tap a green month to void. '
-                              'Locked months have not started yet.',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: GmpcColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Choose a member',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: GmpcColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _searchController,
-                    decoration: const InputDecoration(
-                      hintText: 'Search name, phone or GMPC code',
-                      prefixIcon: Icon(Icons.search_rounded),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  if (_members.isEmpty)
-                    _empty(
-                      'No approved members yet. Add or approve a member first.',
-                    )
-                  else if (_filteredMembers.isEmpty)
-                    _empty('No member matches your search.')
-                  else
-                    for (final member in _filteredMembers)
-                      _memberTile(member, selected?.id == member.id),
-                ],
-              ),
-            ),
+            const SizedBox(height: 18),
+            _summary(),
+            if (_pendingHidden > 0) ...[
+              const SizedBox(height: 14),
+              _pendingNotice(),
+            ],
+            const SizedBox(height: 18),
+            _selectedBanner(selected),
+            if (selected != null) ...[
+              const SizedBox(height: 20),
+              _monthSection(selected),
+            ],
+            const SizedBox(height: 26),
+            _memberSection(selected),
           ],
         ),
       ),
     );
   }
 
-  Widget _header() {
-    return GmpcPageHeader(
-      title: 'Welfare',
-      subtitle:
-          '$_dueThrough month${_dueThrough == 1 ? '' : 's'} due  •  '
-          '${formatMoney(_monthlyAmount, decimals: 0)} per month',
-      actions: [
-        YearSwitcher(year: widget.year, onChanged: widget.onYearChange),
+  Widget _legendItem(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: const TextStyle(color: GmpcColors.textSecondary, fontSize: 12),
+        ),
       ],
+    );
+  }
+
+  Widget _header() {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Welfare',
+                style: TextStyle(
+                  color: GmpcColors.textPrimary,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${formatMoney(_monthlyAmount, decimals: 0)} per month · '
+                '$_dueThrough month${_dueThrough == 1 ? '' : 's'} due',
+                style: const TextStyle(
+                  color: GmpcColors.textSecondary,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _yearControl(),
+      ],
+    );
+  }
+
+  Widget _yearControl() {
+    final canGoForward = widget.year < _todayYear;
+    return Container(
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: GmpcColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Previous year',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+            onPressed: () => widget.onYearChange(widget.year - 1),
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          Text(
+            '${widget.year}',
+            style: const TextStyle(
+              color: GmpcColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Next year',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+            onPressed: canGoForward
+                ? () => widget.onYearChange(widget.year + 1)
+                : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summary() {
+    return Row(
+      children: [
+        Expanded(
+          child: _summaryCard(
+            label: 'COLLECTED',
+            value: formatMoney(_collectedAmount, decimals: 0),
+            color: GmpcColors.success,
+            icon: Icons.south_west_rounded,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _summaryCard(
+            label: 'OUTSTANDING',
+            value: formatMoney(_outstandingAmount, decimals: 0),
+            color: GmpcColors.warning,
+            icon: Icons.schedule_rounded,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _summaryCard(
+            label: 'UP TO DATE',
+            value: '$_upToDateCount/${_members.length}',
+            color: GmpcColors.primary,
+            icon: Icons.verified_outlined,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _summaryCard({
+    required String label,
+    required String value,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Container(
+      height: 96,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(GmpcSizes.radiusCard),
+        border: Border.all(color: GmpcColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: GmpcColors.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: color,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _monthSection(Member selected) {
+    final paid = _paidMonthsFor(selected.id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Monthly payments',
+                style: TextStyle(
+                  color: GmpcColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Text(
+              '$paid of 12 paid',
+              style: const TextStyle(
+                color: GmpcColors.textSecondary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _monthGrid(selected),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          children: [
+            _legendItem(GmpcColors.success, 'Paid'),
+            _legendItem(GmpcColors.warning, 'Due'),
+            _legendItem(GmpcColors.textSecondary, 'Voided'),
+            _legendItem(GmpcColors.border, 'Upcoming'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _isFutureYear
+              ? 'Payments will be available when ${widget.year} begins.'
+              : 'Tap a month to record payment. Tap a paid month to void it.',
+          style: const TextStyle(color: GmpcColors.textSecondary, fontSize: 13),
+        ),
+      ],
+    );
+  }
+
+  Widget _memberSection(Member? selected) {
+    final filtered = _filteredMembers;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Members',
+                style: TextStyle(
+                  color: GmpcColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Text(
+              '${_members.length} approved',
+              style: const TextStyle(
+                color: GmpcColors.textSecondary,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            hintText: 'Search name, phone, group or code',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: _searchController.clear,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            _filterChip(_MemberFilter.all, 'All'),
+            _filterChip(_MemberFilter.needsFollowUp, 'Needs follow-up'),
+            _filterChip(_MemberFilter.upToDate, 'Up to date'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_members.isEmpty)
+          _empty('No approved members yet. Add or approve a member first.')
+        else if (filtered.isEmpty)
+          _empty('No member matches these filters.')
+        else
+          for (final member in filtered)
+            _memberTile(member, selected?.id == member.id),
+      ],
+    );
+  }
+
+  Widget _filterChip(_MemberFilter filter, String label) {
+    final selected = _memberFilter == filter;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => setState(() => _memberFilter = filter),
+      labelStyle: TextStyle(
+        color: selected ? GmpcColors.primary : GmpcColors.textSecondary,
+        fontWeight: FontWeight.w600,
+      ),
+      backgroundColor: GmpcColors.background,
+      selectedColor: GmpcColors.infoSurface,
+      side: BorderSide(
+        color: selected ? GmpcColors.primary : GmpcColors.border,
+      ),
     );
   }
 
@@ -326,21 +635,67 @@ class _WelfareScreenState extends State<WelfareScreen> {
   Widget _selectedBanner(Member? selected) {
     if (selected == null) {
       return Container(
-        padding: const EdgeInsets.all(GmpcSizes.gap),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: GmpcColors.background,
-          borderRadius: BorderRadius.circular(GmpcSizes.radius),
+          borderRadius: BorderRadius.circular(GmpcSizes.radiusCard),
           border: Border.all(color: GmpcColors.border),
         ),
-        child: const Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.person_search_rounded, color: GmpcColors.textSecondary),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Choose a member below to record their payments.',
-                style: TextStyle(fontSize: 15, color: GmpcColors.textSecondary),
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: GmpcColors.infoSurface,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.person_search_rounded,
+                    color: GmpcColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _members.isEmpty
+                            ? 'No approved members'
+                            : 'Select a member',
+                        style: const TextStyle(
+                          color: GmpcColors.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _members.isEmpty
+                            ? 'Approve members before recording payments.'
+                            : 'View their payments and record what is due.',
+                        style: const TextStyle(
+                          color: GmpcColors.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _members.isEmpty ? null : _openMemberPicker,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(GmpcSizes.minTapHeight),
               ),
+              icon: const Icon(Icons.person_search_rounded),
+              label: const Text('Choose member'),
             ),
           ],
         ),
@@ -348,64 +703,140 @@ class _WelfareScreenState extends State<WelfareScreen> {
     }
 
     final paid = _paidMonthsFor(selected.id);
-    final label = selected.memberCode ?? 'Pending ID';
     final unpaid = WelfareActions.unpaidDueMonths(
       _paymentsFor(selected.id),
       month: _dueThrough,
     );
+    final details = [
+      if (selected.memberCode != null) selected.memberCode!,
+      if (selected.groupName?.isNotEmpty == true) selected.groupName!,
+    ].join('  ·  ');
+
     return Container(
-      padding: const EdgeInsets.all(GmpcSizes.gap),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: GmpcColors.infoSurface,
-        borderRadius: BorderRadius.circular(GmpcSizes.radius),
-        border: Border.all(color: GmpcColors.primary.withValues(alpha: 0.35)),
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(GmpcSizes.radiusCard),
+        border: Border.all(color: GmpcColors.border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MemberAvatar(
-            name: selected.fullName,
-            photoPath: selected.photoPath,
-            photoUrl: selected.photoUrl,
-            radius: 26,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  selected.fullName,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+          Row(
+            children: [
+              MemberAvatar(
+                name: selected.fullName,
+                photoPath: selected.photoPath,
+                photoUrl: selected.photoUrl,
+                radius: 25,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      selected.fullName,
+                      style: const TextStyle(
+                        color: GmpcColors.textPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (details.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        details,
+                        style: const TextStyle(
+                          color: GmpcColors.textSecondary,
+                          fontSize: 13,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '$paid of 12 months paid',
+                      style: const TextStyle(
+                        color: GmpcColors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '$label  •  $paid of 12 months paid',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: GmpcColors.textSecondary,
+              ),
+              IconButton(
+                tooltip: 'Change member',
+                onPressed: _busy ? null : _openMemberPicker,
+                icon: const Icon(Icons.swap_horiz_rounded),
+              ),
+              if (unpaid.isNotEmpty && (selected.phone ?? '').trim().isNotEmpty)
+                IconButton(
+                  tooltip: 'Send reminder',
+                  onPressed: _busy
+                      ? null
+                      : () => _actions.sendReminder(
+                          context,
+                          member: selected,
+                          payments: _paymentsFor(selected.id),
+                          dueThrough: _dueThrough,
+                        ),
+                  icon: const Icon(
+                    Icons.notifications_active_outlined,
+                    color: GmpcColors.primary,
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
-          if (unpaid.isNotEmpty && (selected.phone ?? '').trim().isNotEmpty)
-            IconButton(
-              tooltip: 'Send reminder',
-              onPressed: _busy
-                  ? null
-                  : () => _actions.sendReminder(
-                      context,
-                      member: selected,
-                      payments: _paymentsFor(selected.id),
-                      dueThrough: _dueThrough,
-                    ),
-              icon: const Icon(
-                Icons.notifications_active_rounded,
-                color: GmpcColors.primary,
+          if (unpaid.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _busy ? null : () => _onMonthTap(unpaid.first, null),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(GmpcSizes.minTapHeight),
+                ),
+                icon: const Icon(Icons.add_card_rounded),
+                label: Text('Record ${monthLabels[unpaid.first - 1]} payment'),
               ),
             ),
+          ] else ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: GmpcColors.successSurface,
+                borderRadius: BorderRadius.circular(GmpcSizes.radiusSmall),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 18,
+                    color: GmpcColors.success,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _dueThrough == 0
+                          ? 'No payments are due yet.'
+                          : 'Up to date for all due months.',
+                      style: const TextStyle(
+                        color: GmpcColors.success,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -509,11 +940,20 @@ class _WelfareScreenState extends State<WelfareScreen> {
   }
 
   Widget _memberTile(Member member, bool selected) {
-    final label = member.memberCode ?? 'Pending ID';
     final unpaid = WelfareActions.unpaidDueMonths(
       _paymentsFor(member.id),
       month: _dueThrough,
     );
+    final statusLabel = _dueThrough == 0
+        ? 'Not due'
+        : unpaid.isEmpty
+        ? 'Up to date'
+        : '${unpaid.length} due';
+    final statusColor = _dueThrough == 0
+        ? GmpcColors.primary
+        : unpaid.isEmpty
+        ? GmpcColors.success
+        : GmpcColors.warning;
     final subtitle = [
       if (member.phone != null && member.phone!.isNotEmpty) member.phone!,
       if (member.groupName != null && member.groupName!.isNotEmpty)
@@ -573,17 +1013,45 @@ class _WelfareScreenState extends State<WelfareScreen> {
                         ),
                       ],
                       const SizedBox(height: 4),
-                      Text(
-                        unpaid.isEmpty
-                            ? '$label  •  Fully paid'
-                            : '$label  •  ${unpaid.length} unpaid',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: unpaid.isEmpty
-                              ? GmpcColors.success
-                              : GmpcColors.textSecondary,
-                        ),
+                      Row(
+                        children: [
+                          if (member.memberCode != null) ...[
+                            Flexible(
+                              child: Text(
+                                member.memberCode!,
+                                style: const TextStyle(
+                                  color: GmpcColors.textSecondary,
+                                  fontSize: 12,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _dueThrough == 0
+                                  ? GmpcColors.infoSurface
+                                  : unpaid.isEmpty
+                                  ? GmpcColors.successSurface
+                                  : GmpcColors.warningSurface,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              statusLabel,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

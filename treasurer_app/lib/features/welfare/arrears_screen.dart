@@ -35,15 +35,15 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
   List<Member> _members = const [];
   List<WelfarePayment> _payments = const [];
   double _monthlyAmount = 20;
-  bool _smsEnabled = true;
+  SmsSendMode _smsMode = SmsSendMode.app;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _smsPreference.isEnabled().then((value) {
-      if (mounted) setState(() => _smsEnabled = value);
+    _smsPreference.getMode().then((value) {
+      if (mounted) setState(() => _smsMode = value);
     });
   }
 
@@ -89,7 +89,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
     database: widget.database,
     year: widget.year,
     monthlyAmount: _monthlyAmount,
-    smsEnabled: _smsEnabled,
+    smsMode: _smsMode,
   );
 
   Future<void> _openProfile(Member member) async {

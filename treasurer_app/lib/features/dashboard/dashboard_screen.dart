@@ -59,7 +59,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   WelfareSetting? _priorSetting;
   int _pendingSync = 0;
   DateTime? _lastSync;
-  bool _smsEnabled = true;
+  SmsSendMode _smsMode = SmsSendMode.app;
   bool _busy = false;
 
   @override
@@ -93,7 +93,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       widget.database.settingForYear(_year - 1),
       widget.database.pendingOutboxCount(),
       _syncStatus.lastSync(),
-      _smsPreference.isEnabled(),
+      _smsPreference.getMode(),
     ]);
     if (!mounted) return;
     setState(() {
@@ -104,7 +104,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _priorSetting = results[4] as WelfareSetting?;
       _pendingSync = results[5] as int;
       _lastSync = results[6] as DateTime?;
-      _smsEnabled = results[7] as bool;
+      _smsMode = results[7] as SmsSendMode;
     });
   }
 
@@ -271,7 +271,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       database: widget.database,
       year: _year,
       monthlyAmount: _monthlyAmount,
-      smsEnabled: _smsEnabled,
+      smsMode: _smsMode,
     ).showBulkReminders(
       context,
       members: _activeMembers,

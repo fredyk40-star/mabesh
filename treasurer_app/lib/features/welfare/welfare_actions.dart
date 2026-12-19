@@ -34,13 +34,16 @@ class WelfareActions {
     required this.database,
     required this.year,
     required this.monthlyAmount,
-    required this.smsEnabled,
+    required this.smsMode,
   });
 
   final AppDatabase database;
   final int year;
   final double monthlyAmount;
-  final bool smsEnabled;
+  final SmsSendMode smsMode;
+
+  bool get smsEnabled => smsMode != SmsSendMode.off;
+  bool get smsAuto => smsMode == SmsSendMode.auto;
 
   static const _uuid = Uuid();
   static final _messaging = MessagingService();
@@ -193,7 +196,7 @@ class WelfareActions {
         note: note,
         paidAt: paidAt,
         shareText: text,
-        smsEnabled: smsEnabled,
+        smsMode: smsMode,
         onShareSms: () => _share(context, member, text, whatsApp: false),
         onShareWhatsApp: () => _share(context, member, text, whatsApp: true),
       ),
@@ -252,16 +255,54 @@ class WelfareActions {
                 SizedBox(
                   height: GmpcSizes.minTapHeight,
                   child: FilledButton.icon(
-                    icon: const Icon(Icons.sms_outlined),
-                    label: const Text('Send by SMS'),
+                    icon: Icon(smsAuto ? Icons.send_rounded : Icons.sms_outlined),
+                    label: Text(smsAuto ? 'Send SMS (auto)' : 'Send by SMS'),
                     onPressed: () async {
                       Navigator.pop(sheetContext);
-                      final ok = await _messaging.sendSms(
-                        phone: phone,
-                        body: text,
-                      );
-                      if (!ok && context.mounted) {
-                        message(context, 'Could not open the SMS app.');
+                      if (smsAuto) {
+                        final result = await _messaging.sendSmsAuto(
+                          phone: phone,
+                          body: text,
+                        );
+                        if (!context.mounted) return;
+                        if (result.ok) {
+                          message(context, 'SMS sent to $phone.');
+                        } else {
+                          final open = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('SMS not sent'),
+                              content: Text(result.reason ?? 'SMS could not be sent.'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Close'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: const Text('Open SMS app'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (open == true) {
+                            final opened = await _messaging.openSmsApp(
+                              phone: phone,
+                              body: text,
+                            );
+                            if (!opened && context.mounted) {
+                              message(context, 'Could not open the SMS app.');
+                            }
+                          }
+                        }
+                      } else {
+                        final ok = await _messaging.openSmsApp(
+                          phone: phone,
+                          body: text,
+                        );
+                        if (!ok && context.mounted) {
+                          message(context, 'Could not open the SMS app.');
+                        }
                       }
                     },
                   ),
@@ -416,21 +457,35 @@ class WelfareActions {
                           ),
                           if (phone.isNotEmpty && smsEnabled)
                             IconButton(
-                              tooltip: 'Send SMS',
+                              tooltip: smsAuto ? 'Auto-send SMS' : 'Send SMS',
                               onPressed: () async {
-                                final ok = await _messaging.sendSms(
-                                  phone: phone,
-                                  body: text,
-                                );
-                                if (!ok && sheetContext.mounted) {
+                                if (smsAuto) {
+                                  final result = await _messaging.sendSmsAuto(
+                                    phone: phone,
+                                    body: text,
+                                  );
+                                  if (!sheetContext.mounted) return;
                                   message(
                                     sheetContext,
-                                    'Could not open the SMS app.',
+                                    result.ok
+                                        ? 'SMS sent to ${member.fullName}.'
+                                        : (result.reason ?? 'SMS could not be sent.'),
                                   );
+                                } else {
+                                  final ok = await _messaging.openSmsApp(
+                                    phone: phone,
+                                    body: text,
+                                  );
+                                  if (!ok && sheetContext.mounted) {
+                                    message(
+                                      sheetContext,
+                                      'Could not open the SMS app.',
+                                    );
+                                  }
                                 }
                               },
-                              icon: const Icon(
-                                Icons.sms_outlined,
+                              icon: Icon(
+                                smsAuto ? Icons.send_rounded : Icons.sms_outlined,
                                 color: GmpcColors.primary,
                               ),
                             ),
@@ -480,14 +535,50 @@ class WelfareActions {
       }
       return;
     }
-    final ok = whatsApp
-        ? await _messaging.sendWhatsApp(phone: phone, body: text)
-        : await _messaging.sendSms(phone: phone, body: text);
-    if (!ok && context.mounted) {
-      message(
-        context,
-        whatsApp ? 'Could not open WhatsApp.' : 'Could not open the SMS app.',
+    if (whatsApp) {
+      final ok = await _messaging.sendWhatsApp(phone: phone, body: text);
+      if (!ok && context.mounted) {
+        message(context, 'Could not open WhatsApp.');
+      }
+      return;
+    }
+
+    if (smsAuto) {
+      final result = await _messaging.sendSmsAuto(phone: phone, body: text);
+      if (!context.mounted) return;
+      if (result.ok) {
+        message(context, 'SMS sent to ${member.fullName}.');
+        return;
+      }
+      final open = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('SMS not sent'),
+          content: Text(result.reason ?? 'SMS could not be sent.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Close'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Open SMS app'),
+            ),
+          ],
+        ),
       );
+      if (open == true) {
+        final opened = await _messaging.openSmsApp(phone: phone, body: text);
+        if (!opened && context.mounted) {
+          message(context, 'Could not open the SMS app.');
+        }
+      }
+      return;
+    }
+
+    final ok = await _messaging.openSmsApp(phone: phone, body: text);
+    if (!ok && context.mounted) {
+      message(context, 'Could not open the SMS app.');
     }
   }
 }
@@ -687,7 +778,7 @@ class ReceiptDialog extends StatefulWidget {
     required this.amount,
     required this.paidAt,
     required this.shareText,
-    required this.smsEnabled,
+    required this.smsMode,
     required this.onShareSms,
     required this.onShareWhatsApp,
     this.note,
@@ -700,7 +791,7 @@ class ReceiptDialog extends StatefulWidget {
   final String? note;
   final DateTime paidAt;
   final String shareText;
-  final bool smsEnabled;
+  final SmsSendMode smsMode;
   final VoidCallback onShareSms;
   final VoidCallback onShareWhatsApp;
 
@@ -823,10 +914,15 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
           icon: const Icon(Icons.image_outlined, size: 18),
           label: Text(_saving ? 'Saving…' : 'Save image'),
         ),
-        if (widget.smsEnabled)
+        if (widget.smsMode != SmsSendMode.off)
           TextButton.icon(
-            icon: const Icon(Icons.sms_outlined, size: 18),
-            label: const Text('SMS'),
+            icon: Icon(
+              widget.smsMode == SmsSendMode.auto
+                  ? Icons.send_rounded
+                  : Icons.sms_outlined,
+              size: 18,
+            ),
+            label: Text(widget.smsMode == SmsSendMode.auto ? 'Auto SMS' : 'SMS'),
             onPressed: () {
               Navigator.pop(context);
               widget.onShareSms();
