@@ -876,3 +876,13 @@ Login.
 | `npm run build` | PASS — 7 routes |
 | `vercel --prod --yes` | PASS — READY, aliased to `https://gmpc-welfare.vercel.app` |
 | Live `/register` check | PASS — all 18 options + "Other" present |
+
+---
+
+## 2026-12-19 — Canonical production link: https://mabesh.vercel.app
+
+### Summary
+- Confirmed the canonical production web portal is **https://mabesh.vercel.app** (Vercel project `mabesh`, root directory `web_portal`, Git-connected to `fredyk40-star/mabesh` — pushes to `main` auto-deploy).
+- Relinked the local Vercel CLI from the earlier `gmpc-welfare` project to `mabesh` so manual `vercel --prod` runs target the same project; kept `.vercel/` ignored by git.
+- `SETUP_NOTES.md` updated with the canonical link, redirect URL and Supabase Auth URL notes.
+- Verified live on https://mabesh.vercel.app: `/`, `/login`, `/register`, `/reset-password`, `/volunteer`, `/oversight` all 200; `/login` shows new staff wording; `/register` shows the Group Name dropdown with the fellowship options.

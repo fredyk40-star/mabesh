@@ -30,3 +30,6 @@ SETUP_NOTES.md
 # Build/agent artifacts
 treasurer_app/android/build/
 web_portal/AGENTS.md
+
+# Vercel local link
+.vercel/
