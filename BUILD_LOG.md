@@ -820,3 +820,26 @@ Login.
 | `flutter analyze` | PASS — No issues found (145.7s) |
 | `flutter build apk --debug --dart-define-from-file=.env` | PASS — 69.0s |
 | `adb install -r app-debug.apk` + screenshot review | PASS — login screen shows no fingerprint button on device without enrolled biometrics; Sign In visible; no Flutter errors |
+
+---
+
+## 2026-12-19 — Fix registration photo upload 400 (public registration)
+
+### Folder/file tree created or modified
+```
+./web_portal/src/components/RegistrationForm.tsx   (modified: removed upsert: true from storage upload)
+```
+
+### Summary
+- Public registration with a photo failed with HTTP 400 from Supabase Storage. Reproduced live with the anon key: `POST /storage/v1/object/member-photos/...` returned `200` without `x-upsert`, but `400 {"statusCode":"403","message":"new row violates row-level security policy"}` with `x-upsert: true`.
+- Storage only grants anon `INSERT` on the private `member-photos` bucket (no `UPDATE`/`SELECT` policies for anon, by design), so `upsert: true` in `supabase.storage.from(...).upload()` was unnecessary and rejected. Removed it; each upload already uses a fresh UUID filename.
+- Test object `member-photos/zz-upload-test-001.jpg` was created while reproducing the issue — delete it from the Supabase Storage dashboard.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| curl upload without `x-upsert` (live anon) | PASS — 200, object stored |
+| curl upload with `x-upsert: true` (live anon) | FAIL — 400 RLS violation (cause confirmed) |
+| `npm run lint` | PASS |
+| `npm run build` | PASS — 7 routes |
+| `vercel --prod --yes` | PASS — READY, aliased to `https://gmpc-welfare.vercel.app` |

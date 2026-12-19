@@ -68,7 +68,6 @@ export function RegistrationForm({ mode }: { mode: "public" | "volunteer" }) {
           .from("member-photos")
           .upload(path, blob, {
             contentType: "image/jpeg",
-            upsert: true,
           });
         if (uploadError) throw uploadError;
         photoUrl = path;
