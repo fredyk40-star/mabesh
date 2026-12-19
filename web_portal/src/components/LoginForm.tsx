@@ -49,7 +49,8 @@ export function LoginForm({ next }: { next?: string }) {
     <form onSubmit={signIn} className="gmpc-card mx-auto w-full max-w-lg">
       <h1 className="text-2xl font-bold">Staff Sign In</h1>
       <p className="gmpc-muted mt-2 text-base">
-        For volunteers and oversight only. There is no public sign-up.
+        This page is for GMPC staff accounts (volunteer, oversight or
+        treasurer). There is no public sign-up.
       </p>
 
       <div className="mt-6">

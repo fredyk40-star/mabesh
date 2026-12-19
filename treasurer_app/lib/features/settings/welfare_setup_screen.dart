@@ -2,32 +2,60 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/gmpc_theme.dart';
+import '../../core/utils/money.dart';
 import '../../data/local/app_database.dart';
 import '../../data/services/live_date_service.dart';
-import '../dashboard/dashboard_screen.dart';
+import '../../data/services/messaging_service.dart';
+import '../shell/home_shell.dart';
 
-/// One-time welfare year setup, shown only when the live year is unconfigured.
+/// Welfare year setup. Shown once after login when the live year is not
+/// configured. Also opened from the dashboard gear icon in edit mode, with
+/// the existing monthly amount and carry-over choice prefilled.
 class WelfareSetupScreen extends StatefulWidget {
   const WelfareSetupScreen({
     super.key,
     required this.year,
     required this.database,
+    this.existing,
   });
 
   final int year;
   final AppDatabase database;
+  final WelfareSetting? existing;
 
   @override
   State<WelfareSetupScreen> createState() => _WelfareSetupScreenState();
 }
 
 class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
-  final _monthlyController = TextEditingController(text: '20');
+  late final TextEditingController _monthlyController;
   final _dates = const LiveDateService();
-  bool _carryOver = false;
+  late bool _carryOver;
+  late bool _registrationOpen;
+  bool _smsEnabled = true;
   bool _saving = false;
+  final _smsPreference = SmsPreference();
 
   static const int monthsPerYear = 12;
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    final initial = existing?.monthlyAmount ?? 20;
+    _monthlyController = TextEditingController(
+      text: initial == initial.roundToDouble()
+          ? initial.toStringAsFixed(0)
+          : initial.toStringAsFixed(2),
+    );
+    _carryOver = existing?.carryOverUnpaid ?? false;
+    _registrationOpen = existing?.registrationLinkActive ?? true;
+    _smsPreference.isEnabled().then((value) {
+      if (mounted) setState(() => _smsEnabled = value);
+    });
+  }
 
   @override
   void dispose() {
@@ -41,6 +69,10 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
   double get _annualTarget => _monthlyAmount * monthsPerYear;
 
   Future<void> _save() async {
+    if (widget.year > _dates.currentYear()) {
+      _showMessage('Welfare year ${widget.year} has not started yet.');
+      return;
+    }
     if (_monthlyAmount <= 0) {
       _showMessage('Enter a monthly amount greater than zero.');
       return;
@@ -48,19 +80,27 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
 
     setState(() => _saving = true);
     try {
+      final existing = widget.existing;
       await widget.database.saveSetting(
         WelfareSettingsCompanion.insert(
           year: Value(widget.year),
           monthlyAmount: _monthlyAmount,
           annualTarget: _annualTarget,
           carryOverUnpaid: Value(_carryOver),
-          configuredAt: DateTime.now(),
+          registrationLinkActive: Value(_registrationOpen),
+          configuredAt: existing?.configuredAt ?? DateTime.now(),
         ),
       );
+      await _smsPreference.setEnabled(_smsEnabled);
       if (!mounted) return;
+      if (_isEdit) {
+        _showMessage('Welfare settings saved.');
+        Navigator.of(context).pop(true);
+        return;
+      }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => DashboardScreen(
+          builder: (_) => HomeShell(
             year: widget.year,
             database: widget.database,
           ),
@@ -85,7 +125,10 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
 
     return Scaffold(
       backgroundColor: GmpcColors.background,
-      appBar: AppBar(title: const Text('Welfare Setup'), centerTitle: true),
+      appBar: AppBar(
+        title: Text(_isEdit ? 'Welfare Settings' : 'Welfare Setup'),
+        centerTitle: true,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(GmpcSizes.pagePadding),
@@ -120,11 +163,16 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
                   borderRadius: BorderRadius.circular(GmpcSizes.radius),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Annual Target (GH₵)', style: TextStyle(fontSize: 18)),
+                    const Expanded(
+                      child: Text(
+                        'Annual target per member',
+                        style: TextStyle(fontSize: 16),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
                     Text(
-                      _annualTarget.toStringAsFixed(2),
+                      formatMoney(_annualTarget),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             color: GmpcColors.primary,
                           ),
@@ -142,13 +190,60 @@ class _WelfareSetupScreenState extends State<WelfareSetupScreen> {
                 ),
                 contentPadding: EdgeInsets.zero,
               ),
+              if (_isEdit) ...[
+                const Divider(height: 32),
+                SwitchListTile.adaptive(
+                  value: _registrationOpen,
+                  onChanged: (value) =>
+                      setState(() => _registrationOpen = value),
+                  title: const Text(
+                    'Public Registration Link Open',
+                    style: TextStyle(fontSize: 16),
+                  ),
+                  subtitle: const Text(
+                    'Allow members to register from the web portal form.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: GmpcColors.textSecondary,
+                    ),
+                  ),
+                  contentPadding: EdgeInsets.zero,
+                ),
+                const SizedBox(height: GmpcSizes.gap),
+                Text(
+                  'Changes to this switch go online on the next sync.',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: GmpcColors.textSecondary,
+                  ),
+                ),
+              ],
+              const Divider(height: 32),
+              SwitchListTile.adaptive(
+                value: _smsEnabled,
+                onChanged: (value) => setState(() => _smsEnabled = value),
+                title: const Text(
+                  'Send Receipts and Reminders by SMS',
+                  style: TextStyle(fontSize: 16),
+                ),
+                subtitle: const Text(
+                  'Turn off to hide the SMS button. WhatsApp still works.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: GmpcColors.textSecondary,
+                  ),
+                ),
+                contentPadding: EdgeInsets.zero,
+              ),
               const SizedBox(height: 32),
               SizedBox(
                 height: GmpcSizes.minTapHeight,
                 child: ElevatedButton(
                   onPressed: _saving ? null : _save,
                   child: Text(
-                    _saving ? 'Saving…' : 'Save & Open Dashboard',
+                    _saving
+                        ? 'Saving…'
+                        : (_isEdit ? 'Save Changes' : 'Save & Open Dashboard'),
                   ),
                 ),
               ),

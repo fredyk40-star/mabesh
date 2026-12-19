@@ -26,8 +26,11 @@ class AuthService {
     return _client.auth.signInWithPassword(email: email, password: password);
   }
 
-  Future<void> sendPasswordReset(String email) {
-    return _client.auth.resetPasswordForEmail(email);
+  Future<void> sendPasswordReset(String email, {String? redirectTo}) {
+    return _client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: redirectTo,
+    );
   }
 
   /// Persists the verified access token so biometric unlock can be trusted.
@@ -62,18 +65,24 @@ class AuthService {
   Future<bool> unlockWithBiometrics() async {
     try {
       final didAuthenticate = await _localAuth.authenticate(
-        localizedReason: 'Unlock GMPC Welfare',
+        localizedReason: 'Unlock GMPC',
         biometricOnly: true,
         persistAcrossBackgrounding: true,
       );
       if (!didAuthenticate) return false;
 
-      final refreshed = await _client.auth.refreshSession();
-      if (refreshed.session == null) return false;
-
-      await storeVerifiedSession();
-      await markBiometricEnabled();
-      return true;
+      // Offline fallback: a successful fingerprint check opens the app when
+      // this device already holds a verified session.
+      final hadSession = await hasVerifiedSession();
+      try {
+        final refreshed = await _client.auth.refreshSession();
+        if (refreshed.session == null) return hadSession;
+        await storeVerifiedSession();
+        await markBiometricEnabled();
+        return true;
+      } catch (_) {
+        return hadSession;
+      }
     } catch (_) {
       return false;
     }

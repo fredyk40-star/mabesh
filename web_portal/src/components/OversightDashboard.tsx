@@ -59,6 +59,7 @@ export function OversightDashboard({
   role,
 }: Props) {
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
   const setting = settings.find((item) => item.year === year);
   const priorSetting = settings.find((item) => item.year === year - 1);
   const currentPayments = payments.filter((item) => item.year === year);
@@ -66,7 +67,9 @@ export function OversightDashboard({
 
   const paid = currentPayments.filter((item) => item.status === "paid");
   const collected = paid.reduce((sum, item) => sum + Number(item.amount), 0);
-  const target = Number(setting?.annual_target ?? 0);
+  const activeMembers = members.filter((item) => item.status === "active");
+  const target =
+    Number(setting?.annual_target ?? 0) * activeMembers.length;
   const monthly = Number(setting?.monthly_amount ?? 20);
 
   const priorPaid = priorPayments.filter((item) => item.status === "paid");
@@ -119,6 +122,26 @@ export function OversightDashboard({
     (item) => item.status === "voided" || item.void_reason,
   );
 
+  const search = query.trim().toLowerCase();
+  const shownMembers = search
+    ? members.filter(
+        (member) =>
+          member.full_name.toLowerCase().includes(search) ||
+          (member.member_code ?? "").toLowerCase().includes(search) ||
+          (member.group_name ?? "").toLowerCase().includes(search),
+      )
+    : members;
+
+  const paidCountFor = (memberId: string) =>
+    currentPayments.filter(
+      (item) => item.member_id === memberId && item.status === "paid",
+    ).length;
+
+  const monthPaidCount = (month: number) =>
+    currentPayments.filter(
+      (item) => item.month === month && item.status === "paid",
+    ).length;
+
   return (
     <div className="w-full">
       <div className="no-print flex flex-wrap items-center justify-between gap-4">
@@ -164,7 +187,7 @@ export function OversightDashboard({
             GH₵ {collected.toFixed(2)}
           </p>
           <p className="gmpc-muted mt-1 text-base">
-            of GH₵ {target.toFixed(2)} target
+            of GH₵ {target.toFixed(2)} group target
           </p>
         </div>
         <div className="gmpc-card">
@@ -190,29 +213,53 @@ export function OversightDashboard({
       </div>
 
       <section className="mt-8">
-        <h2 className="text-xl font-semibold">Member payment status — {year}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Member payment status — {year}</h2>
+          <input
+            className="gmpc-input no-print max-w-xs"
+            placeholder="Search name, code or group"
+            aria-label="Search members"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
         <div className="gmpc-card mt-3 overflow-x-auto">
           <table className="gmpc-table">
             <thead>
               <tr>
-                <th>Member</th>
+                <th className="sticky left-0 z-10 min-w-40 bg-gmpc-surface">
+                  Member
+                </th>
                 <th>Code</th>
                 <th>Group</th>
+                <th>Paid</th>
                 {months.map((month) => (
                   <th key={month}>{month}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {members.map((member) => {
+              {shownMembers.map((member) => {
                 const memberPayments = currentPayments.filter(
                   (item) => item.member_id === member.id,
                 );
+                const paidMonths = paidCountFor(member.id);
                 return (
                   <tr key={member.id}>
-                    <td>{member.full_name}</td>
+                    <td className="sticky left-0 z-10 bg-gmpc-surface font-semibold">
+                      {member.full_name}
+                    </td>
                     <td>{member.member_code ?? "Pending ID"}</td>
                     <td>{member.group_name ?? "—"}</td>
+                    <td
+                      className={
+                        paidMonths === 12
+                          ? "font-semibold text-green-700"
+                          : "font-semibold"
+                      }
+                    >
+                      {paidMonths}/12
+                    </td>
                     {months.map((month, index) => {
                       const entry = memberPayments.find(
                         (item) => item.month === index + 1,
@@ -231,9 +278,23 @@ export function OversightDashboard({
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr className="font-semibold">
+                <td className="sticky left-0 z-10 bg-gmpc-surface">
+                  Paid this month
+                </td>
+                <td colSpan={3} />
+                {months.map((month, index) => (
+                  <td key={month}>{monthPaidCount(index + 1)}</td>
+                ))}
+              </tr>
+            </tfoot>
           </table>
           {members.length === 0 && (
             <p className="gmpc-muted mt-3">No members registered yet.</p>
+          )}
+          {members.length > 0 && shownMembers.length === 0 && (
+            <p className="gmpc-muted mt-3">No member matches that search.</p>
           )}
         </div>
       </section>

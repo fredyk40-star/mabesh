@@ -1,84 +1,94 @@
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
 
+import '../../core/constants/app_constants.dart';
+import '../../core/state/app_refresh.dart';
 import '../../core/theme/gmpc_theme.dart';
+import '../../core/utils/money.dart';
+import '../../core/widgets/member_avatar.dart';
+import '../../core/widgets/year_switcher.dart';
 import '../../data/local/app_database.dart';
 import '../../data/services/live_date_service.dart';
+import '../../data/services/messaging_service.dart';
 import '../../data/services/sync_service.dart';
+import '../../data/services/sync_status_store.dart';
+import '../members/member_profile_screen.dart';
 import '../members/member_registration_screen.dart';
-import '../settings/account_security_screen.dart';
+import '../settings/welfare_setup_screen.dart';
+import '../welfare/arrears_screen.dart';
+import '../welfare/welfare_actions.dart';
 
-/// Full treasurer dashboard: member search, year switcher, 12-month payment
-/// grid with atomic recording/voiding, and manual sync.
+/// Home tab: overview of the welfare year with money, member and payment
+/// statistics, quick actions, trend and recent activity.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({
     super.key,
     required this.year,
     required this.database,
-    this.setting,
-    this.syncService,
+    required this.refresh,
+    required this.onOpenTab,
+    required this.onYearChange,
   });
 
   final int year;
   final AppDatabase database;
-  final WelfareSetting? setting;
-  final SyncService? syncService;
+  final AppRefresh refresh;
+  final ValueChanged<int> onOpenTab;
+  final ValueChanged<int> onYearChange;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  static const months = <String>[
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  final _searchController = TextEditingController();
   final _dates = const LiveDateService();
-  final _uuid = const Uuid();
+  final _syncStatus = const SyncStatusStore();
+  final _smsPreference = SmsPreference();
 
   late final SyncService _syncService;
-  late int _year;
+  int get _year => widget.year;
 
   List<Member> _members = const [];
   List<WelfarePayment> _payments = const [];
   List<WelfarePayment> _priorPayments = const [];
   WelfareSetting? _setting;
   WelfareSetting? _priorSetting;
-  String? _selectedMemberId;
+  int _pendingSync = 0;
+  DateTime? _lastSync;
+  bool _smsEnabled = true;
   bool _busy = false;
-  String? _notice;
 
   @override
   void initState() {
     super.initState();
-    _year = widget.year;
-    _setting = widget.setting;
-    _syncService = widget.syncService ?? SyncService(database: widget.database);
-    _searchController.addListener(_onSearchChanged);
+    _syncService = SyncService(database: widget.database);
+    widget.refresh.addListener(_onRefresh);
     _load();
   }
 
   @override
+  void didUpdateWidget(covariant DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.year != widget.year) _load();
+  }
+
+  @override
   void dispose() {
-    _searchController.removeListener(_onSearchChanged);
-    _searchController.dispose();
+    widget.refresh.removeListener(_onRefresh);
     super.dispose();
   }
 
-  void _onSearchChanged() => _load();
+  void _onRefresh() => _load();
 
   Future<void> _load() async {
-    final query = _searchController.text.trim();
     final results = await Future.wait([
-      query.isEmpty
-          ? widget.database.allMembers()
-          : widget.database.searchMembers(query),
+      widget.database.allMembers(),
       widget.database.paymentsForYear(_year),
       widget.database.paymentsForYear(_year - 1),
       widget.database.settingForYear(_year),
       widget.database.settingForYear(_year - 1),
+      widget.database.pendingOutboxCount(),
+      _syncStatus.lastSync(),
+      _smsPreference.isEnabled(),
     ]);
     if (!mounted) return;
     setState(() {
@@ -87,30 +97,81 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _priorPayments = results[2] as List<WelfarePayment>;
       _setting = results[3] as WelfareSetting?;
       _priorSetting = results[4] as WelfareSetting?;
+      _pendingSync = results[5] as int;
+      _lastSync = results[6] as DateTime?;
+      _smsEnabled = results[7] as bool;
     });
   }
 
-  void _showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
+  List<Member> get _activeMembers =>
+      _members.where((member) => member.isActive).toList();
 
-  Member? get _selectedMember {
-    for (final member in _members) {
-      if (member.id == _selectedMemberId) return member;
-    }
-    return null;
-  }
+  List<WelfarePayment> get _paidPayments =>
+      _payments.where((payment) => payment.status == 'paid').toList();
 
   double get _monthlyAmount => _setting?.monthlyAmount ?? 20;
 
-  double get _collected => _payments
-      .where((payment) => payment.status == 'paid')
-      .fold<double>(0, (sum, payment) => sum + payment.amount);
+  double get _collected => _paidPayments.fold<double>(
+        0,
+        (sum, payment) => sum + payment.amount,
+      );
 
-  double get _annualTarget => _setting?.annualTarget ?? (_monthlyAmount * 12);
+  /// Stored `annual_target` is one member's yearly contribution. The group
+  /// target is what all currently active members should pay together.
+  double get _perMemberTarget =>
+      _setting?.annualTarget ?? (_monthlyAmount * 12);
+
+  double get _groupTarget => _perMemberTarget * _activeMembers.length;
+
+  double get _progress =>
+      _groupTarget <= 0 ? 0 : (_collected / _groupTarget).clamp(0.0, 1.0);
+
+  int get _todayYear => _dates.currentYear();
+
+  int get _todayMonth => _dates.now().month;
+
+  bool get _isFutureYear => _year > _todayYear;
+
+  int get _dueThrough {
+    if (_isFutureYear) return 0;
+    return _year == _todayYear ? _todayMonth : 12;
+  }
+
+  int _unpaidDueFor(String memberId) {
+    if (_dueThrough == 0) return 0;
+    final paid = _payments
+        .where((p) => p.memberId == memberId && p.status == 'paid')
+        .map((p) => p.month)
+        .toSet();
+    return [
+      for (var m = 1; m <= _dueThrough; m++)
+        if (!paid.contains(m)) m,
+    ].length;
+  }
+
+  double get _arrearsTotal {
+    if (_dueThrough == 0) return 0;
+    final total = _activeMembers.fold<int>(
+      0,
+      (sum, member) => sum + _unpaidDueFor(member.id),
+    );
+    return total * _monthlyAmount;
+  }
+
+  int get _membersInArrears => _activeMembers
+      .where((member) => _unpaidDueFor(member.id) > 0)
+      .length;
+
+  int get _pendingCount => _activeMembers
+      .where((member) => member.status == 'pending')
+      .length;
+
+  double get _collectedThisMonth {
+    if (_year != _todayYear) return _collected;
+    return _payments
+        .where((p) => p.status == 'paid' && p.month == _todayMonth)
+        .fold<double>(0, (sum, p) => sum + p.amount);
+  }
 
   String get _carryOverLine {
     final monthly = _priorSetting?.monthlyAmount ?? _monthlyAmount;
@@ -119,409 +180,1044 @@ class _DashboardScreenState extends State<DashboardScreen> {
         .where((payment) => payment.status == 'paid')
         .fold<double>(0, (sum, payment) => sum + payment.amount);
     final balance = expected - paid > 0 ? expected - paid : 0.0;
-    final paidCount = _priorPayments
-        .where((payment) => payment.status == 'paid')
-        .length;
-
     if (_setting?.carryOverUnpaid ?? false) {
-      return 'Carry-over arrears from ${_year - 1}: GH₵ '
-          '${balance.toStringAsFixed(2)}';
+      return 'Carry-over arrears from ${_year - 1}: ${formatMoney(balance)}';
     }
-    return 'Fresh start — ${_year - 1} history kept ($paidCount paid)';
+    return 'Fresh start — ${_year - 1} history kept';
   }
 
-  void _switchYear(int delta) {
-    setState(() {
-      _year += delta;
-      _setting = null;
-      _priorSetting = null;
-    });
-    _load();
+  String get _syncLabel {
+    if (_pendingSync > 0) {
+      return '$_pendingSync change${_pendingSync == 1 ? '' : 's'} waiting to sync';
+    }
+    if (_lastSync != null) {
+      return 'All synced  •  ${_dates.formatDateTime(_lastSync!)}';
+    }
+    return 'All changes synced';
   }
 
-  Future<void> _onMonthTap(int month, WelfarePayment? payment) async {
-    final member = _selectedMember;
-    if (member == null) {
-      _showMessage('Choose a member first.');
-      return;
+  Member? _memberFor(String id) {
+    for (final member in _members) {
+      if (member.id == id) return member;
     }
+    return null;
+  }
 
-    if (payment != null && payment.status == 'paid') {
-      final reason = await showDialog<String>(
-        context: context,
-        builder: (_) => _VoidDialog(month: months[month - 1]),
-      );
-      if (reason == null || !mounted) return;
-      setState(() => _busy = true);
-      try {
-        await widget.database.voidPayment(
-          paymentId: payment.id,
-          reason: reason,
-          idempotencyKey: _uuid.v4(),
-        );
-        _showMessage('Payment voided and queued for sync.');
-        await _load();
-      } catch (_) {
-        _showMessage('Could not void the payment. Try again.');
-      } finally {
-        if (mounted) setState(() => _busy = false);
-      }
-      return;
-    }
+  void _message(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
 
-    final amount = _monthlyAmount;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => _RecordDialog(
-        memberName: member.fullName,
-        month: months[month - 1],
-        amount: amount,
+  Future<void> _openWelfareSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => WelfareSetupScreen(
+          year: _year,
+          database: widget.database,
+          existing: _setting,
+        ),
       ),
     );
-    if (confirmed != true || !mounted) return;
+    await _load();
+    widget.refresh.notifyChanged();
+  }
 
-    setState(() => _busy = true);
-    try {
-      await widget.database.recordPayment(
-        memberId: member.id,
-        year: _year,
-        month: month,
-        amount: amount,
-        idempotencyKey: _uuid.v4(),
-      );
-      _showMessage('GH₵ ${amount.toStringAsFixed(2)} recorded for '
-          '${months[month - 1]}.');
-      await _load();
-    } catch (_) {
-      _showMessage('Could not record the payment. Try again.');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  Future<void> _addMember() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MemberRegistrationScreen(database: widget.database),
+      ),
+    );
+    widget.refresh.notifyChanged();
+  }
+
+  Future<void> _openProfile(Member member) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MemberProfileScreen(
+          database: widget.database,
+          memberId: member.id,
+          year: _year,
+          refresh: widget.refresh,
+        ),
+      ),
+    );
+    widget.refresh.notifyChanged();
   }
 
   Future<void> _sync() async {
-    if (!mounted) return;
-    setState(() {
-      _busy = true;
-      _notice = 'Syncing…';
-    });
+    setState(() => _busy = true);
     try {
       final result = await _syncService.syncNow();
-      _notice = result.errors.isEmpty
+      final clean = result.errors.isEmpty && result.failed == 0;
+      if (clean) await _syncStatus.markSynced();
+      final text = result.errors.isEmpty
           ? result.summary
           : '${result.summary} Issues: ${result.errors.join('; ')}';
+      if (mounted) _message(text);
       await _load();
+      widget.refresh.notifyChanged();
     } catch (e) {
-      _notice = 'Sync failed: $e';
+      if (mounted) _message('Sync failed: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Widget _monthCell(int month) {
-    final payment = _payments
-        .where((item) => item.month == month && item.status == 'paid')
-        .toList();
-    final paid = payment.isNotEmpty;
-    final all = _payments.where((item) => item.month == month).toList();
+  Future<void> _openBulkReminders() async {
+    final byMember = <String, List<WelfarePayment>>{};
+    for (final payment in _payments) {
+      byMember.putIfAbsent(payment.memberId, () => []).add(payment);
+    }
+    await WelfareActions(
+      database: widget.database,
+      year: _year,
+      monthlyAmount: _monthlyAmount,
+      smsEnabled: _smsEnabled,
+    ).showBulkReminders(
+      context,
+      members: _activeMembers,
+      paymentsByMember: byMember,
+      dueThrough: _dueThrough,
+    );
+  }
 
-    return SizedBox(
-      height: 64,
-      child: OutlinedButton(
-        onPressed: _busy ? null : () => _onMonthTap(month, paid ? payment.first : null),
-        style: OutlinedButton.styleFrom(
-          backgroundColor: paid ? GmpcColors.accent : GmpcColors.background,
-          foregroundColor: paid ? Colors.white : GmpcColors.textPrimary,
-          side: const BorderSide(color: GmpcColors.border),
+  Future<void> _openArrears() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ArrearsScreen(
+          database: widget.database,
+          year: _year,
+          refresh: widget.refresh,
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      ),
+    );
+    widget.refresh.notifyChanged();
+  }
+
+  List<({String label, double total})> get _trend {
+    final entries = <({String label, double total})>[];
+    if (_isFutureYear) return entries;
+    final lastMonth = _year == _todayYear ? _todayMonth : 12;
+    final start = lastMonth - 5 < 1 ? 1 : lastMonth - 5;
+    for (var m = start; m <= lastMonth; m++) {
+      final total = _payments
+          .where((p) => p.status == 'paid' && p.month == m)
+          .fold<double>(0, (sum, p) => sum + p.amount);
+      entries.add((label: monthLabels[m - 1], total: total));
+    }
+    return entries;
+  }
+
+  // ---------------------------------------------------------------------
+  // UI
+  // ---------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _activeMembers;
+    final paidCount = _paidPayments.length;
+    final monthTarget = active.length * _monthlyAmount;
+    final monthProgress = _year != _todayYear
+        ? _progress
+        : (monthTarget <= 0
+            ? 0.0
+            : (_collectedThisMonth / monthTarget).clamp(0.0, 1.0));
+    final recentPayments = [..._paidPayments]
+      ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
+    final arrearsMembers = active
+        .where((member) => _unpaidDueFor(member.id) > 0)
+        .toList()
+      ..sort((a, b) => _unpaidDueFor(b.id).compareTo(_unpaidDueFor(a.id)));
+
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        onRefresh: _sync,
+        child: ListView(
+          padding: EdgeInsets.zero,
           children: [
-            Text(months[month - 1], style: const TextStyle(fontSize: 16)),
-            if (paid)
-              const Icon(Icons.check_circle, size: 18)
-            else if (all.isNotEmpty)
-              const Icon(Icons.undo, size: 18, color: GmpcColors.textSecondary)
-            else
-              const Icon(Icons.radio_button_unchecked, size: 18),
+            _header(active.length, paidCount),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                GmpcSizes.pagePadding,
+                18,
+                GmpcSizes.pagePadding,
+                28,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _statsGrid(active.length, paidCount),
+                  const SizedBox(height: 16),
+                  _monthCard(monthProgress, active.length),
+                  const SizedBox(height: 16),
+                  _progressCard(active.length),
+                  if (_trend.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _trendCard(),
+                  ],
+                  const SizedBox(height: 24),
+                  _sectionTitle('Quick actions'),
+                  const SizedBox(height: 12),
+                  _quickActions(),
+                  const SizedBox(height: 24),
+                  if (arrearsMembers.isNotEmpty) ...[
+                    Row(
+                      children: [
+                        Expanded(child: _sectionTitle('Needs follow-up')),
+                        TextButton(
+                          onPressed: _openBulkReminders,
+                          child: const Text('Remind all'),
+                        ),
+                        TextButton(
+                          onPressed: _openArrears,
+                          child: const Text('View all'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    for (final member in arrearsMembers.take(4))
+                      _arrearsTile(member),
+                    const SizedBox(height: 20),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(child: _sectionTitle('Recent payments')),
+                      TextButton(
+                        onPressed: () => widget.onOpenTab(1),
+                        child: const Text('Record'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (recentPayments.isEmpty)
+                    _emptyCard('No payments recorded for $_year yet.')
+                  else
+                    for (final payment in recentPayments.take(5))
+                      _paymentTile(payment),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _memberTile(Member member) {
-    final selected = member.id == _selectedMemberId;
-    final label = member.memberCode ?? 'Pending ID';
-    return Card(
-      color: selected ? GmpcColors.surface : GmpcColors.background,
-      child: ListTile(
-        minTileHeight: GmpcSizes.minTapHeight,
-        leading: CircleAvatar(
-          backgroundColor: GmpcColors.surface,
-          child: Icon(Icons.person_outline, color: GmpcColors.primary),
+  Widget _header(int memberCount, int paidCount) {
+    final percent = (_progress * 100).round();
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            GmpcColors.primaryDark,
+            GmpcColors.primary,
+            GmpcColors.accent,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        title: Text(member.fullName, style: const TextStyle(fontSize: 18)),
-        subtitle: Text(
-          [
-            if (member.phone != null && member.phone!.isNotEmpty) member.phone!,
-            if (member.groupName != null && member.groupName!.isNotEmpty)
-              member.groupName!,
-          ].join('  •  '),
-          style: const TextStyle(fontSize: 14),
-        ),
-        trailing: Chip(
-          label: Text(label),
-          backgroundColor: member.memberCode == null
-              ? GmpcColors.surface
-              : GmpcColors.primary.withValues(alpha: 0.1),
-        ),
-        onTap: () => setState(() => _selectedMemberId = member.id),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Image.asset(AppConstants.logoAsset),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Dashboard',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      AppConstants.orgName,
+                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Welfare settings',
+                color: Colors.white,
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: _busy ? null : _openWelfareSettings,
+              ),
+              IconButton(
+                tooltip: 'Sync now',
+                color: Colors.white,
+                icon: _busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.sync_rounded),
+                onPressed: _busy ? null : _sync,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _dates.formatDate(_dates.now()),
+                  style: const TextStyle(fontSize: 14, color: Colors.white70),
+                ),
+              ),
+              YearSwitcher(
+                year: widget.year,
+                onChanged: widget.onYearChange,
+                enabled: !_busy,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Total collected this year',
+                  style: TextStyle(fontSize: 14, color: Colors.white70),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          formatMoney(_collected),
+                          style: const TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '$percent%',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: GmpcColors.primaryDark,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: _progress,
+                    minHeight: 8,
+                    backgroundColor: Colors.white24,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Target ${formatMoney(_groupTarget)}  •  '
+                  '$memberCount member${memberCount == 1 ? '' : 's'}  •  '
+                  '$paidCount payment${paidCount == 1 ? '' : 's'}',
+                  style: const TextStyle(fontSize: 13, color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(
+                _pendingSync > 0
+                    ? Icons.cloud_upload_outlined
+                    : Icons.cloud_done_outlined,
+                size: 16,
+                color: Colors.white70,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _syncLabel,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final selected = _selectedMember;
-    return Scaffold(
-      backgroundColor: GmpcColors.background,
-      appBar: AppBar(
-        title: const Text('Welfare Dashboard'),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            tooltip: 'Account security',
-            icon: const Icon(Icons.lock_outline),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const AccountSecurityScreen(),
+  Widget _statsGrid(int memberCount, int paidCount) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _statTile(
+                icon: Icons.groups_rounded,
+                color: GmpcColors.primary,
+                background: GmpcColors.infoSurface,
+                label: 'Members',
+                value: '$memberCount',
+                hint: _pendingCount > 0
+                    ? '$_pendingCount pending approval'
+                    : 'Active members',
               ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Sync now',
-            icon: const Icon(Icons.sync),
-            onPressed: _busy ? null : _sync,
+            const SizedBox(width: 12),
+            Expanded(
+              child: _statTile(
+                icon: Icons.receipt_long_rounded,
+                color: GmpcColors.success,
+                background: GmpcColors.successSurface,
+                label: 'Payments',
+                value: '$paidCount',
+                hint: 'This welfare year',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _statTile(
+                icon: Icons.savings_rounded,
+                color: GmpcColors.accent,
+                background: GmpcColors.infoSurface,
+                label: 'Outstanding',
+                value: formatMoney(_arrearsTotal, decimals: 0),
+                hint: _dueThrough == 0
+                    ? 'Year not started'
+                    : '$_membersInArrears in arrears',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _statTile(
+                icon: Icons.person_add_alt_1_rounded,
+                color: GmpcColors.warning,
+                background: GmpcColors.warningSurface,
+                label: 'Pending approval',
+                value: '$_pendingCount',
+                hint: 'Awaiting approval',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _statTile({
+    required IconData icon,
+    required Color color,
+    required Color background,
+    required String label,
+    required String value,
+    required String hint,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: GmpcColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: GmpcColors.shadow,
+            blurRadius: 14,
+            offset: Offset(0, 5),
           ),
         ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(GmpcSizes.pagePadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _searchController,
-                decoration: const InputDecoration(
-                  labelText: 'Search name, phone or GMPC-0001',
-                  prefixIcon: Icon(Icons.search),
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 21, color: color),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: GmpcColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                color: GmpcColors.textPrimary,
               ),
-              const SizedBox(height: GmpcSizes.gap),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  SizedBox(
-                    height: GmpcSizes.minTapHeight,
-                    width: 56,
-                    child: IconButton(
-                      onPressed: _busy ? null : () => _switchYear(-1),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                  ),
-                  Text(
-                    'Welfare year $_year',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  SizedBox(
-                    height: GmpcSizes.minTapHeight,
-                    width: 56,
-                    child: IconButton(
-                      onPressed: _busy ? null : () => _switchYear(1),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _dates.formatDateTime(_dates.now()),
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: GmpcColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: GmpcSizes.gap),
-              Card(
-                color: GmpcColors.surface,
-                child: Padding(
-                  padding: const EdgeInsets.all(GmpcSizes.gap),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Collected GH₵ ${_collected.toStringAsFixed(2)} '
-                        '/ GH₵ ${_annualTarget.toStringAsFixed(2)}',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _carryOverLine,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: GmpcColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (_notice != null) ...[
-                const SizedBox(height: 8),
+              maxLines: 1,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            hint,
+            style: const TextStyle(
+              fontSize: 12,
+              color: GmpcColors.textSecondary,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _monthCard(double progress, int memberCount) {
+    final label = _year == _todayYear
+        ? monthLabels[_todayMonth - 1]
+        : 'Year summary';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: GmpcColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: GmpcColors.infoSurface,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.calendar_month_rounded,
+              color: GmpcColors.primary,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  _notice!,
+                  _year == _todayYear
+                      ? 'Collected in $label $_year'
+                      : 'Collected in $_year',
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: GmpcColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  formatMoney(_collectedThisMonth),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: GmpcColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 7,
+                    backgroundColor: GmpcColors.border,
+                    color: GmpcColors.accent,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _year == _todayYear
+                      ? '$memberCount active '
+                          'member${memberCount == 1 ? '' : 's'}  •  '
+                          '${formatMoney(memberCount * _monthlyAmount)} expected'
+                      : '${_paidPayments.length} payment'
+                          '${_paidPayments.length == 1 ? '' : 's'}  •  '
+                          '${formatMoney(_groupTarget)} target',
+                  style: const TextStyle(
+                    fontSize: 12,
                     color: GmpcColors.textSecondary,
                   ),
                 ),
               ],
-              const SizedBox(height: 24),
-              Text(
-                selected == null
-                    ? 'Choose a member, then tap a month'
-                    : 'Payments for ${selected.fullName}',
-                style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _progressCard(int memberCount) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: GmpcColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Group target: ${formatMoney(_groupTarget)}',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: GmpcColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '$memberCount active member${memberCount == 1 ? '' : 's'}  ×  '
+            '${formatMoney(_perMemberTarget)} each',
+            style: const TextStyle(
+              fontSize: 13,
+              color: GmpcColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                (_setting?.carryOverUnpaid ?? false)
+                    ? Icons.history_rounded
+                    : Icons.check_circle_outline_rounded,
+                size: 18,
+                color: GmpcColors.textSecondary,
               ),
-              const SizedBox(height: GmpcSizes.gap),
-              GridView.count(
-                crossAxisCount: 4,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                children: [
-                  for (var month = 1; month <= 12; month++) _monthCell(month),
-                ],
-              ),
-              const SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Members (${_members.length})',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  TextButton.icon(
-                    onPressed: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => MemberRegistrationScreen(
-                            database: widget.database,
-                          ),
-                        ),
-                      );
-                      _load();
-                    },
-                    icon: const Icon(Icons.person_add_alt),
-                    label: const Text('Add Member'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              for (final member in _members) _memberTile(member),
-              if (_members.isEmpty)
-                const Text(
-                  'No members yet. Add the first member to begin.',
-                  style: TextStyle(
-                    fontSize: 18,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _carryOverLine,
+                  style: const TextStyle(
+                    fontSize: 14,
                     color: GmpcColors.textSecondary,
                   ),
                 ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _trendCard() {
+    final data = _trend;
+    final maxTotal = data.fold<double>(
+      0,
+      (max, entry) => entry.total > max ? entry.total : max,
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: GmpcColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Collection trend',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: GmpcColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Last months of this welfare year',
+            style: TextStyle(fontSize: 12, color: GmpcColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 140,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final entry in data)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              entry.total > 0
+                                  ? entry.total.toStringAsFixed(0)
+                                  : '0',
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: GmpcColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Expanded(
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final available = constraints.maxHeight;
+                                final ratio = maxTotal <= 0
+                                    ? 0.08
+                                    : (entry.total / maxTotal).clamp(0.08, 1.0);
+                                final barHeight =
+                                    (available * ratio).clamp(6.0, available);
+                                return Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    height: barHeight,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: entry.total > 0
+                                              ? [
+                                                  GmpcColors.accent,
+                                                  GmpcColors.primary,
+                                                ]
+                                              : [
+                                                  GmpcColors.border,
+                                                  GmpcColors.border,
+                                                ],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                        ),
+                                        borderRadius:
+                                            const BorderRadius.vertical(
+                                          top: Radius.circular(6),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              entry.label,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: GmpcColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String text) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: GmpcColors.textPrimary,
+      ),
+    );
+  }
+
+  Widget _quickActions() {
+    return Row(
+      children: [
+        Expanded(
+          child: _actionTile(
+            icon: Icons.payments_rounded,
+            color: GmpcColors.primary,
+            label: 'Record',
+            onTap: () => widget.onOpenTab(1),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _actionTile(
+            icon: Icons.person_add_alt_1_rounded,
+            color: GmpcColors.accent,
+            label: 'Add member',
+            onTap: _addMember,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _actionTile(
+            icon: Icons.groups_rounded,
+            color: GmpcColors.success,
+            label: 'Members',
+            onTap: () => widget.onOpenTab(2),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _actionTile({
+    required IconData icon,
+    required Color color,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: GmpcColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: GmpcColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          child: Column(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: GmpcColors.textPrimary,
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
   }
-}
 
-class _RecordDialog extends StatelessWidget {
-  const _RecordDialog({
-    required this.memberName,
-    required this.month,
-    required this.amount,
-  });
-
-  final String memberName;
-  final String month;
-  final double amount;
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Record payment'),
-      content: Text(
-        'Record GH₵ ${amount.toStringAsFixed(2)} for $memberName — $month?',
-        style: const TextStyle(fontSize: 18),
+  Widget _arrearsTile(Member member) {
+    final unpaid = _unpaidDueFor(member.id);
+    final due = unpaid * _monthlyAmount;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: GmpcColors.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: GmpcColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _openProfile(member),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                MemberAvatar(
+                  name: member.fullName,
+                  photoPath: member.photoPath,
+                  radius: 22,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        member.fullName,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$unpaid unpaid month${unpaid == 1 ? '' : 's'}  •  '
+                        '${formatMoney(due, decimals: 0)}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: GmpcColors.warning,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: GmpcColors.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Record'),
-        ),
-      ],
     );
   }
-}
 
-class _VoidDialog extends StatefulWidget {
-  const _VoidDialog({required this.month});
-
-  final String month;
-
-  @override
-  State<_VoidDialog> createState() => _VoidDialogState();
-}
-
-class _VoidDialogState extends State<_VoidDialog> {
-  final _reasonController = TextEditingController();
-
-  @override
-  void dispose() {
-    _reasonController.dispose();
-    super.dispose();
+  Widget _paymentTile(WelfarePayment payment) {
+    final member = _memberFor(payment.memberId);
+    final date = _dates.formatDate(payment.paidAt);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: GmpcColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: GmpcColors.successSurface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              color: GmpcColors.success,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  member?.fullName ?? 'Unknown member',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${monthLabels[payment.month - 1]} $_year  •  $date',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: GmpcColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            formatMoney(payment.amount),
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: GmpcColors.success,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('Void ${widget.month} payment'),
-      content: TextField(
-        controller: _reasonController,
-        autofocus: true,
-        decoration: const InputDecoration(labelText: 'Reason for voiding'),
+  Widget _emptyCard(String text) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: GmpcColors.border),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 15,
+          color: GmpcColors.textSecondary,
         ),
-        FilledButton(
-          onPressed: () {
-            final reason = _reasonController.text.trim();
-            if (reason.isEmpty) return;
-            Navigator.pop(context, reason);
-          },
-          child: const Text('Void'),
-        ),
-      ],
+      ),
     );
   }
 }

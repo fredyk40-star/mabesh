@@ -15,7 +15,14 @@ class AppConstants {
     defaultValue: '',
   );
 
-  static const String appName = 'GMPC Welfare';
+  /// Where the password-reset email link should land. Override in production
+  /// builds with --dart-define=PASSWORD_RESET_REDIRECT_URL=https://your-domain/reset-password.
+  static const String passwordResetRedirectUrl = String.fromEnvironment(
+    'PASSWORD_RESET_REDIRECT_URL',
+    defaultValue: 'http://localhost:3000/reset-password',
+  );
+
+  static const String appName = 'GMPC';
   static const String orgName = 'Gentil Ministry & Prayer Camp';
   static const String systemName = 'Welfare Management System';
   static const String logoAsset = 'assets/images/logo.png';

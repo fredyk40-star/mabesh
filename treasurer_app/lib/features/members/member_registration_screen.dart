@@ -135,7 +135,7 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
                         )
                       : Image.file(
                           File(_photoPath!),
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                         ),
                 ),
               ),

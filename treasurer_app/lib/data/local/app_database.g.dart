@@ -797,6 +797,15 @@ class $WelfarePaymentsTable extends WelfarePayments
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _idempotencyKeyMeta = const VerificationMeta(
     'idempotencyKey',
   );
@@ -862,6 +871,7 @@ class $WelfarePaymentsTable extends WelfarePayments
     status,
     recordedBy,
     voidReason,
+    note,
     idempotencyKey,
     paidAt,
     createdAt,
@@ -932,6 +942,12 @@ class $WelfarePaymentsTable extends WelfarePayments
       context.handle(
         _voidReasonMeta,
         voidReason.isAcceptableOrUnknown(data['void_reason']!, _voidReasonMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
     if (data.containsKey('idempotency_key')) {
@@ -1010,6 +1026,10 @@ class $WelfarePaymentsTable extends WelfarePayments
         DriftSqlType.string,
         data['${effectivePrefix}void_reason'],
       ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
       idempotencyKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}idempotency_key'],
@@ -1048,6 +1068,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
   final String status;
   final String? recordedBy;
   final String? voidReason;
+  final String? note;
   final String? idempotencyKey;
   final DateTime paidAt;
   final DateTime? createdAt;
@@ -1062,6 +1083,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
     required this.status,
     this.recordedBy,
     this.voidReason,
+    this.note,
     this.idempotencyKey,
     required this.paidAt,
     this.createdAt,
@@ -1082,6 +1104,9 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
     }
     if (!nullToAbsent || voidReason != null) {
       map['void_reason'] = Variable<String>(voidReason);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
     }
     if (!nullToAbsent || idempotencyKey != null) {
       map['idempotency_key'] = Variable<String>(idempotencyKey);
@@ -1111,6 +1136,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
       voidReason: voidReason == null && nullToAbsent
           ? const Value.absent()
           : Value(voidReason),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       idempotencyKey: idempotencyKey == null && nullToAbsent
           ? const Value.absent()
           : Value(idempotencyKey),
@@ -1139,6 +1165,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
       status: serializer.fromJson<String>(json['status']),
       recordedBy: serializer.fromJson<String?>(json['recordedBy']),
       voidReason: serializer.fromJson<String?>(json['voidReason']),
+      note: serializer.fromJson<String?>(json['note']),
       idempotencyKey: serializer.fromJson<String?>(json['idempotencyKey']),
       paidAt: serializer.fromJson<DateTime>(json['paidAt']),
       createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
@@ -1158,6 +1185,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
       'status': serializer.toJson<String>(status),
       'recordedBy': serializer.toJson<String?>(recordedBy),
       'voidReason': serializer.toJson<String?>(voidReason),
+      'note': serializer.toJson<String?>(note),
       'idempotencyKey': serializer.toJson<String?>(idempotencyKey),
       'paidAt': serializer.toJson<DateTime>(paidAt),
       'createdAt': serializer.toJson<DateTime?>(createdAt),
@@ -1175,6 +1203,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
     String? status,
     Value<String?> recordedBy = const Value.absent(),
     Value<String?> voidReason = const Value.absent(),
+    Value<String?> note = const Value.absent(),
     Value<String?> idempotencyKey = const Value.absent(),
     DateTime? paidAt,
     Value<DateTime?> createdAt = const Value.absent(),
@@ -1189,6 +1218,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
     status: status ?? this.status,
     recordedBy: recordedBy.present ? recordedBy.value : this.recordedBy,
     voidReason: voidReason.present ? voidReason.value : this.voidReason,
+    note: note.present ? note.value : this.note,
     idempotencyKey: idempotencyKey.present
         ? idempotencyKey.value
         : this.idempotencyKey,
@@ -1213,6 +1243,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
       voidReason: data.voidReason.present
           ? data.voidReason.value
           : this.voidReason,
+      note: data.note.present ? data.note.value : this.note,
       idempotencyKey: data.idempotencyKey.present
           ? data.idempotencyKey.value
           : this.idempotencyKey,
@@ -1234,6 +1265,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
           ..write('status: $status, ')
           ..write('recordedBy: $recordedBy, ')
           ..write('voidReason: $voidReason, ')
+          ..write('note: $note, ')
           ..write('idempotencyKey: $idempotencyKey, ')
           ..write('paidAt: $paidAt, ')
           ..write('createdAt: $createdAt, ')
@@ -1253,6 +1285,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
     status,
     recordedBy,
     voidReason,
+    note,
     idempotencyKey,
     paidAt,
     createdAt,
@@ -1271,6 +1304,7 @@ class WelfarePayment extends DataClass implements Insertable<WelfarePayment> {
           other.status == this.status &&
           other.recordedBy == this.recordedBy &&
           other.voidReason == this.voidReason &&
+          other.note == this.note &&
           other.idempotencyKey == this.idempotencyKey &&
           other.paidAt == this.paidAt &&
           other.createdAt == this.createdAt &&
@@ -1287,6 +1321,7 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
   final Value<String> status;
   final Value<String?> recordedBy;
   final Value<String?> voidReason;
+  final Value<String?> note;
   final Value<String?> idempotencyKey;
   final Value<DateTime> paidAt;
   final Value<DateTime?> createdAt;
@@ -1302,6 +1337,7 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
     this.status = const Value.absent(),
     this.recordedBy = const Value.absent(),
     this.voidReason = const Value.absent(),
+    this.note = const Value.absent(),
     this.idempotencyKey = const Value.absent(),
     this.paidAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1318,6 +1354,7 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
     this.status = const Value.absent(),
     this.recordedBy = const Value.absent(),
     this.voidReason = const Value.absent(),
+    this.note = const Value.absent(),
     this.idempotencyKey = const Value.absent(),
     required DateTime paidAt,
     this.createdAt = const Value.absent(),
@@ -1337,6 +1374,7 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
     Expression<String>? status,
     Expression<String>? recordedBy,
     Expression<String>? voidReason,
+    Expression<String>? note,
     Expression<String>? idempotencyKey,
     Expression<DateTime>? paidAt,
     Expression<DateTime>? createdAt,
@@ -1353,6 +1391,7 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
       if (status != null) 'status': status,
       if (recordedBy != null) 'recorded_by': recordedBy,
       if (voidReason != null) 'void_reason': voidReason,
+      if (note != null) 'note': note,
       if (idempotencyKey != null) 'idempotency_key': idempotencyKey,
       if (paidAt != null) 'paid_at': paidAt,
       if (createdAt != null) 'created_at': createdAt,
@@ -1371,6 +1410,7 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
     Value<String>? status,
     Value<String?>? recordedBy,
     Value<String?>? voidReason,
+    Value<String?>? note,
     Value<String?>? idempotencyKey,
     Value<DateTime>? paidAt,
     Value<DateTime?>? createdAt,
@@ -1387,6 +1427,7 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
       status: status ?? this.status,
       recordedBy: recordedBy ?? this.recordedBy,
       voidReason: voidReason ?? this.voidReason,
+      note: note ?? this.note,
       idempotencyKey: idempotencyKey ?? this.idempotencyKey,
       paidAt: paidAt ?? this.paidAt,
       createdAt: createdAt ?? this.createdAt,
@@ -1423,6 +1464,9 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
     if (voidReason.present) {
       map['void_reason'] = Variable<String>(voidReason.value);
     }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (idempotencyKey.present) {
       map['idempotency_key'] = Variable<String>(idempotencyKey.value);
     }
@@ -1455,6 +1499,7 @@ class WelfarePaymentsCompanion extends UpdateCompanion<WelfarePayment> {
           ..write('status: $status, ')
           ..write('recordedBy: $recordedBy, ')
           ..write('voidReason: $voidReason, ')
+          ..write('note: $note, ')
           ..write('idempotencyKey: $idempotencyKey, ')
           ..write('paidAt: $paidAt, ')
           ..write('createdAt: $createdAt, ')
@@ -2741,6 +2786,7 @@ typedef $$WelfarePaymentsTableCreateCompanionBuilder =
       Value<String> status,
       Value<String?> recordedBy,
       Value<String?> voidReason,
+      Value<String?> note,
       Value<String?> idempotencyKey,
       required DateTime paidAt,
       Value<DateTime?> createdAt,
@@ -2758,6 +2804,7 @@ typedef $$WelfarePaymentsTableUpdateCompanionBuilder =
       Value<String> status,
       Value<String?> recordedBy,
       Value<String?> voidReason,
+      Value<String?> note,
       Value<String?> idempotencyKey,
       Value<DateTime> paidAt,
       Value<DateTime?> createdAt,
@@ -2812,6 +2859,11 @@ class $$WelfarePaymentsTableFilterComposer
 
   ColumnFilters<String> get voidReason => $composableBuilder(
     column: $table.voidReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2890,6 +2942,11 @@ class $$WelfarePaymentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get idempotencyKey => $composableBuilder(
     column: $table.idempotencyKey,
     builder: (column) => ColumnOrderings(column),
@@ -2955,6 +3012,9 @@ class $$WelfarePaymentsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
   GeneratedColumn<String> get idempotencyKey => $composableBuilder(
     column: $table.idempotencyKey,
     builder: (column) => column,
@@ -3018,6 +3078,7 @@ class $$WelfarePaymentsTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<String?> recordedBy = const Value.absent(),
                 Value<String?> voidReason = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<String?> idempotencyKey = const Value.absent(),
                 Value<DateTime> paidAt = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
@@ -3033,6 +3094,7 @@ class $$WelfarePaymentsTableTableManager
                 status: status,
                 recordedBy: recordedBy,
                 voidReason: voidReason,
+                note: note,
                 idempotencyKey: idempotencyKey,
                 paidAt: paidAt,
                 createdAt: createdAt,
@@ -3050,6 +3112,7 @@ class $$WelfarePaymentsTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<String?> recordedBy = const Value.absent(),
                 Value<String?> voidReason = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<String?> idempotencyKey = const Value.absent(),
                 required DateTime paidAt,
                 Value<DateTime?> createdAt = const Value.absent(),
@@ -3065,6 +3128,7 @@ class $$WelfarePaymentsTableTableManager
                 status: status,
                 recordedBy: recordedBy,
                 voidReason: voidReason,
+                note: note,
                 idempotencyKey: idempotencyKey,
                 paidAt: paidAt,
                 createdAt: createdAt,

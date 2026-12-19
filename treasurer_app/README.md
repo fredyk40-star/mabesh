@@ -1,4 +1,4 @@
-# GMPC Welfare Treasurer
+# GMPC
 
 ## Supabase configuration
 
@@ -25,6 +25,20 @@ flutter build apk --dart-define-from-file=.env
 `.env` is ignored by Git so your local configuration is not committed.
 Use only the Supabase anon/publishable key here; never use the `service_role`
 key in the app.
+
+## App icon and display name
+
+The square launcher icon is derived from `assets/images/logo.png` and saved as
+`assets/images/app_icon.png`. Regenerate the Android, iOS, web, Windows, and
+macOS icons after changing it with:
+
+```powershell
+dart run flutter_launcher_icons
+```
+
+The Linux desktop window also uses the bundled square icon. Platform display
+names are set in each platform's native project files; internal package and
+application identifiers remain `gmpc_treasurer`.
 
 ## Getting Started
 

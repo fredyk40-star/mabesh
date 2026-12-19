@@ -34,14 +34,32 @@ export function RegistrationForm({ mode }: { mode: "public" | "volunteer" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
+  const [copied, setCopied] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
     setCode("");
+    setCopied(false);
 
     try {
+      const trimmedPhone = phone.trim();
+      if (trimmedPhone) {
+        // Advisory duplicate check. A missing function (migration not applied
+        // yet) returns an error, which we ignore so registration still works.
+        const { data: taken, error: takenError } = await supabase.rpc(
+          "gmpc_phone_taken",
+          { p_phone: trimmedPhone },
+        );
+        if (!takenError && taken === true) {
+          setError(
+            "A member with this phone is already registered. Please contact the treasurer.",
+          );
+          return;
+        }
+      }
+
       let photoUrl: string | null = null;
       if (mode === "public" && avatar) {
         const blob = await compressAvatar(avatar);
@@ -106,9 +124,23 @@ export function RegistrationForm({ mode }: { mode: "public" | "volunteer" }) {
       {code && (
         <div className="gmpc-card mt-5 border-gmpc-accent bg-white">
           <p className="text-lg font-semibold">You are registered.</p>
-          <p className="mt-2 text-2xl font-bold text-gmpc-primary">
-            {code.startsWith("GMPC-") ? code : `GMPC ${code}`}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <p className="text-2xl font-bold text-gmpc-primary">
+              {code.startsWith("GMPC-") ? code : `GMPC ${code}`}
+            </p>
+            {code.startsWith("GMPC-") && (
+              <button
+                type="button"
+                className="gmpc-button gmpc-button-outline"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(code);
+                  setCopied(true);
+                }}
+              >
+                {copied ? "Copied" : "Copy code"}
+              </button>
+            )}
+          </div>
           <p className="gmpc-muted mt-2 text-base">
             Keep this code. Your payments will be recorded against it.
           </p>

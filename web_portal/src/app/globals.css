@@ -158,4 +158,18 @@ table.gmpc-table th {
     border: none;
     padding: 0;
   }
+
+  /* Keep long member tables readable when printed or saved as PDF. */
+  table.gmpc-table thead {
+    display: table-header-group;
+  }
+
+  table.gmpc-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  table.gmpc-table .sticky {
+    position: static !important;
+  }
 }

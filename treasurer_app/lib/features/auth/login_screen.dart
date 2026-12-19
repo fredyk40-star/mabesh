@@ -4,9 +4,10 @@ import '../../core/constants/app_constants.dart';
 import '../../core/theme/gmpc_theme.dart';
 import '../../data/local/app_database.dart';
 import '../../data/services/auth_service.dart';
+import '../../data/services/local_pin_service.dart';
 import '../../data/services/live_date_service.dart';
-import '../dashboard/dashboard_screen.dart';
 import '../settings/welfare_setup_screen.dart';
+import '../shell/home_shell.dart';
 
 /// Treasurer sign-in. No account picker, no public registration.
 class LoginScreen extends StatefulWidget {
@@ -21,18 +22,44 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   final _database = AppDatabase();
   final _dates = const LiveDateService();
+  final _pinService = LocalPinService();
 
   AuthService? _authService;
   bool _busy = false;
   bool _obscurePassword = true;
+  bool _hasPin = false;
 
   AuthService get _auth => _authService ??= AuthService();
+
+  @override
+  void initState() {
+    super.initState();
+    _pinService.hasPin().then((value) {
+      if (mounted) setState(() => _hasPin = value);
+    });
+  }
+
+  /// Opens the app with the local PIN. Works without internet.
+  Future<void> _unlockWithPin() async {
+    final pin = await showDialog<String>(
+      context: context,
+      builder: (_) => const _PinEntryDialog(),
+    );
+    if (pin == null || pin.isEmpty) return;
+    final ok = await _pinService.verifyPin(pin);
+    if (!ok) {
+      if (mounted) _showMessage('Wrong PIN. Try again.');
+      return;
+    }
+    await _openNextScreen();
+  }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _database.close();
+    // The database is passed to the setup and dashboard screens, so keep it
+    // open for the whole session.
     super.dispose();
   }
 
@@ -63,9 +90,8 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => DashboardScreen(
+          builder: (_) => HomeShell(
             year: year,
-            setting: setting,
             database: _database,
           ),
         ),
@@ -102,7 +128,10 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     try {
-      await _auth.sendPasswordReset(email);
+      await _auth.sendPasswordReset(
+        email,
+        redirectTo: AppConstants.passwordResetRedirectUrl,
+      );
       _showMessage('Password reset link sent. Check your email.');
     } catch (_) {
       _showMessage('Could not send the reset link. Try again.');
@@ -195,6 +224,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Text('Sign In →'),
                   ),
                 ),
+                if (_hasPin) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: GmpcSizes.minTapHeight,
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _unlockWithPin,
+                      icon: const Icon(Icons.pin_outlined),
+                      label: const Text('Unlock with PIN'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: GmpcSizes.gap),
                 SizedBox(
                   height: GmpcSizes.minTapHeight,
@@ -213,6 +253,63 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PinEntryDialog extends StatefulWidget {
+  const _PinEntryDialog();
+
+  @override
+  State<_PinEntryDialog> createState() => _PinEntryDialogState();
+}
+
+class _PinEntryDialogState extends State<_PinEntryDialog> {
+  final _controller = TextEditingController();
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Unlock with PIN'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        obscureText: _obscure,
+        keyboardType: TextInputType.number,
+        maxLength: 6,
+        decoration: InputDecoration(
+          labelText: 'Offline PIN',
+          counterText: '',
+          suffixIcon: IconButton(
+            icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+            onPressed: () => setState(() => _obscure = !_obscure),
+          ),
+        ),
+        onSubmitted: (value) {
+          if (value.trim().length >= 4) Navigator.pop(context, value.trim());
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final pin = _controller.text.trim();
+            if (pin.length < 4) return;
+            Navigator.pop(context, pin);
+          },
+          child: const Text('Unlock'),
+        ),
+      ],
     );
   }
 }

@@ -7,7 +7,8 @@ plugins {
 android {
     namespace = "org.gmpc.gmpc_treasurer"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Pin to the installed NDK required by the Android plugins.
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

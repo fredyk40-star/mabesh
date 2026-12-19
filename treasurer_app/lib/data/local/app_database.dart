@@ -42,6 +42,7 @@ class WelfarePayments extends Table {
   TextColumn get status => text().withDefault(const Constant('paid'))();
   TextColumn get recordedBy => text().nullable()();
   TextColumn get voidReason => text().nullable()();
+  TextColumn get note => text().nullable()();
   TextColumn get idempotencyKey => text().nullable()();
   DateTimeColumn get paidAt => dateTime()();
   DateTimeColumn get createdAt => dateTime().nullable()();
@@ -93,7 +94,7 @@ class AppDatabase extends _$AppDatabase {
   static final _uuid = const Uuid();
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -118,6 +119,9 @@ class AppDatabase extends _$AppDatabase {
               welfareSettings.registrationLinkActive,
             );
           }
+          if (from < 3) {
+            await m.addColumn(welfarePayments, welfarePayments.note);
+          }
         },
       );
 
@@ -135,12 +139,45 @@ class AppDatabase extends _$AppDatabase {
         .getSingleOrNull();
   }
 
-  /// Inserts or replaces the configuration for a year.
-  Future<int> saveSetting(WelfareSettingsCompanion setting) {
-    return into(welfareSettings).insertOnConflictUpdate(setting);
+  /// Inserts or replaces the configuration for a year and queues a push to
+  /// Supabase, so the public registration switch and amounts stay in step.
+  Future<void> saveSetting(WelfareSettingsCompanion setting) async {
+    final year = setting.year.value;
+    final existing = await settingForYear(year);
+    final configuredAt = setting.configuredAt.present
+        ? setting.configuredAt.value
+        : (existing?.configuredAt ?? DateTime.now());
+    final outbox = _outbox(
+      entityType: 'welfare_settings',
+      entityId: '$year',
+      operation: 'upsert',
+      payload: {
+        'year': year,
+        'monthly_amount': setting.monthlyAmount.present
+            ? setting.monthlyAmount.value
+            : existing?.monthlyAmount,
+        'annual_target': setting.annualTarget.present
+            ? setting.annualTarget.value
+            : existing?.annualTarget,
+        'carry_over_arrears': setting.carryOverUnpaid.present
+            ? setting.carryOverUnpaid.value
+            : (existing?.carryOverUnpaid ?? false),
+        'registration_link_active': setting.registrationLinkActive.present
+            ? setting.registrationLinkActive.value
+            : (existing?.registrationLinkActive ?? true),
+        'configured_at': configuredAt.toIso8601String(),
+      },
+    );
+    await transaction(() async {
+      await into(welfareSettings).insertOnConflictUpdate(setting);
+      await into(syncOutbox).insert(outbox);
+    });
   }
 
   Future<List<Member>> allMembers() => select(members).get();
+
+  Future<Member?> memberById(String id) =>
+      (select(members)..where((row) => row.id.equals(id))).getSingleOrNull();
 
   Stream<List<Member>> watchMembers() => select(members).watch();
 
@@ -186,6 +223,18 @@ class AppDatabase extends _$AppDatabase {
       (select(syncOutbox)
             ..where((row) => row.synced.equals(false))
             ..orderBy([(row) => OrderingTerm.asc(row.createdAt)]))
+          .get();
+
+  Future<int> pendingOutboxCount() async {
+    final items = await pendingOutbox();
+    return items.length;
+  }
+
+  /// Newest local changes first, used by the activity log.
+  Future<List<SyncOutboxItem>> recentOutbox({int limit = 40}) =>
+      (select(syncOutbox)
+            ..orderBy([(row) => OrderingTerm.desc(row.createdAt)])
+            ..limit(limit))
           .get();
 
   // -------------------------------------------------------------------
@@ -257,6 +306,7 @@ class AppDatabase extends _$AppDatabase {
     required double amount,
     required String idempotencyKey,
     String? recordedBy,
+    String? note,
   }) async {
     final id = _uuid.v4();
     final now = DateTime.now();
@@ -268,6 +318,7 @@ class AppDatabase extends _$AppDatabase {
       amount: Value(amount),
       status: const Value('paid'),
       recordedBy: Value(recordedBy),
+      note: Value(note),
       idempotencyKey: Value(idempotencyKey),
       paidAt: now,
       createdAt: Value(now),
@@ -284,6 +335,8 @@ class AppDatabase extends _$AppDatabase {
         'month': month,
         'amount': amount,
         'status': 'paid',
+        'void_reason': null,
+        'note': note,
         'recorded_by': recordedBy,
         'idempotency_key': idempotencyKey,
       },
@@ -339,15 +392,82 @@ class AppDatabase extends _$AppDatabase {
     String id, {
     required String memberCode,
     String? photoUrl,
+    String? status,
   }) =>
       (update(members)..where((row) => row.id.equals(id))).write(
         MembersCompanion(
           memberCode: Value(memberCode),
           photoUrl: Value(photoUrl),
-          status: const Value('active'),
+          status: status == null ? const Value.absent() : Value(status),
           updatedAt: Value(DateTime.now()),
         ),
       );
+
+  /// Edits a member's details, approval state, code or archive flag and
+  /// queues one update row for Supabase.
+  Future<void> updateMember({
+    required String id,
+    String? fullName,
+    String? phone,
+    String? groupName,
+    String? memberCode,
+    String? photoPath,
+    String? status,
+    bool? isActive,
+  }) async {
+    final current = await (select(members)..where((row) => row.id.equals(id)))
+        .getSingleOrNull();
+    if (current == null) return;
+
+    final nextName = fullName ?? current.fullName;
+    final nextPhone = phone ?? current.phone;
+    final nextGroup = groupName ?? current.groupName;
+    final nextCode = memberCode ?? current.memberCode;
+    final nextPhoto = photoPath ?? current.photoPath;
+    final nextStatus = status ?? current.status;
+    final nextActive = isActive ?? current.isActive;
+    final now = DateTime.now();
+
+    final outbox = _outbox(
+      entityType: 'member',
+      entityId: id,
+      operation: 'update',
+      payload: {
+        'id': id,
+        'full_name': nextName,
+        'member_code': nextCode,
+        'phone': nextPhone,
+        'group_name': nextGroup,
+        'status': nextStatus,
+        'is_active': nextActive,
+        'local_photo_path': nextPhoto,
+      },
+    );
+
+    await transaction(() async {
+      await (update(members)..where((row) => row.id.equals(id))).write(
+        MembersCompanion(
+          fullName: Value(nextName),
+          phone: Value(nextPhone),
+          groupName: Value(nextGroup),
+          memberCode: Value(nextCode),
+          photoPath: Value(nextPhoto),
+          status: Value(nextStatus),
+          isActive: Value(nextActive),
+          updatedAt: Value(now),
+        ),
+      );
+      await into(syncOutbox).insert(outbox);
+    });
+  }
+
+  /// Approves a member (usually a web registration) and confirms their code.
+  Future<void> approveMember(String id, {String? memberCode}) =>
+      updateMember(id: id, status: 'active', memberCode: memberCode);
+
+  /// Hides or restores a member who left. Payment history is kept.
+  Future<void> setMemberArchived(String id, {required bool archived}) =>
+      updateMember(id: id, isActive: !archived);
 
   Future<void> markPaymentSynced(String id) =>
       (update(welfarePayments)..where((row) => row.id.equals(id)))
@@ -365,6 +485,7 @@ class AppDatabase extends _$AppDatabase {
     String? groupName,
     String? photoUrl,
     String? status,
+    bool isActive = true,
     required DateTime updatedAt,
   }) {
     return into(members).insertOnConflictUpdate(
@@ -376,6 +497,7 @@ class AppDatabase extends _$AppDatabase {
         groupName: Value(groupName),
         photoUrl: Value(photoUrl),
         status: Value(status ?? 'active'),
+        isActive: Value(isActive),
         createdAt: updatedAt,
         updatedAt: Value(updatedAt),
       ),
@@ -390,6 +512,7 @@ class AppDatabase extends _$AppDatabase {
     required double amount,
     required String status,
     String? voidReason,
+    String? note,
     String? idempotencyKey,
     required DateTime updatedAt,
   }) {
@@ -402,6 +525,7 @@ class AppDatabase extends _$AppDatabase {
         amount: Value(amount),
         status: Value(status),
         voidReason: Value(voidReason),
+        note: Value(note),
         idempotencyKey: Value(idempotencyKey),
         paidAt: updatedAt,
         createdAt: Value(updatedAt),

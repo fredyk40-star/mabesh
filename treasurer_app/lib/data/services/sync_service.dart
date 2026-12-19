@@ -52,6 +52,8 @@ class SyncService {
           await _pushMember(item);
         } else if (item.entityType == 'welfare_payment') {
           await _pushPayment(item);
+        } else if (item.entityType == 'welfare_settings') {
+          await _pushSettings(item);
         }
         pushed++;
       } catch (e) {
@@ -106,8 +108,18 @@ class SyncService {
       'full_name': payload['full_name'],
       'phone': payload['phone'],
       'group_name': payload['group_name'],
-      'status': 'pending',
+      'status': payload['status'] ?? 'pending',
     };
+    if (payload['is_active'] is bool) {
+      row['is_active'] = payload['is_active'];
+    }
+    // A code typed by the treasurer overrides the server default.
+    final typedCode = payload['member_code'] as String?;
+    if (item.operation == 'update' &&
+        typedCode != null &&
+        typedCode.isNotEmpty) {
+      row['member_code'] = typedCode;
+    }
     if (photoPath != null) row['photo_url'] = photoPath;
 
     final saved = await _supabase
@@ -118,8 +130,25 @@ class SyncService {
 
     await _database.applySyncedMemberCode(
       id,
-      memberCode: saved['member_code'] as String,
+      memberCode: (saved['member_code'] as String?) ?? typedCode ?? '',
       photoUrl: (saved['photo_url'] as String?) ?? photoPath,
+    );
+    await _database.markOutboxSynced(item.id);
+  }
+
+  /// Pushes year settings, including the public registration on/off switch.
+  Future<void> _pushSettings(SyncOutboxItem item) async {
+    final payload = jsonDecode(item.payload) as Map<String, dynamic>;
+    await _supabase.from('welfare_settings').upsert(
+      {
+        'year': payload['year'],
+        'monthly_amount': payload['monthly_amount'],
+        'annual_target': payload['annual_target'],
+        'carry_over_arrears': payload['carry_over_arrears'],
+        'registration_link_active': payload['registration_link_active'],
+        'configured_at': payload['configured_at'],
+      },
+      onConflict: 'year',
     );
     await _database.markOutboxSynced(item.id);
   }
@@ -142,6 +171,7 @@ class SyncService {
         'month': payload['month'],
         'amount': payload['amount'],
         'status': 'paid',
+        'note': payload['note'],
         'recorded_by': payload['recorded_by'],
       });
     }
@@ -180,6 +210,7 @@ class SyncService {
         groupName: row['group_name'] as String?,
         photoUrl: row['photo_url'] as String?,
         status: row['status'] as String?,
+        isActive: (row['is_active'] as bool?) ?? true,
         updatedAt: _readDate(row['updated_at']),
       );
       pulled++;
@@ -206,6 +237,7 @@ class SyncService {
         amount: (row['amount'] as num).toDouble(),
         status: row['status'] as String,
         voidReason: row['void_reason'] as String?,
+        note: row['note'] as String?,
         idempotencyKey: row['idempotency_key'] as String?,
         updatedAt: _readDate(row['updated_at']),
       );

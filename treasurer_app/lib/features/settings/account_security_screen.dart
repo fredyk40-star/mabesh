@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/gmpc_theme.dart';
 import '../../data/services/auth_service.dart';
+import '../../data/services/local_pin_service.dart';
 import '../auth/login_screen.dart';
 
 /// Treasurer account security: change email (verification flow) or password.
@@ -20,9 +21,19 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _pinService = LocalPinService();
 
   AuthService? _auth;
   bool _busy = false;
+  bool _hasPin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pinService.hasPin().then((value) {
+      if (mounted) setState(() => _hasPin = value);
+    });
+  }
 
   AuthService get _authService => _auth ??= AuthService();
   SupabaseClient get _client => Supabase.instance.client;
@@ -49,6 +60,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
   }
 
   Future<void> _finishHandover(String message) async {
+    await _pinService.clearPin();
     await _authService.clearSessionForHandover();
     if (!mounted) return;
     _showMessage(message);
@@ -97,6 +109,53 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
       _showMessage('Could not change the password: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _managePin() async {
+    final changing = _hasPin;
+    final entry = await showDialog<_PinSetupResult>(
+      context: context,
+      builder: (_) => _PinSetupDialog(changing: changing),
+    );
+    if (entry == null) return;
+    if (changing) {
+      final ok = await _pinService.verifyPin(entry.current ?? '');
+      if (!ok) {
+        if (mounted) _showMessage('Current PIN is wrong.');
+        return;
+      }
+    }
+    await _pinService.setPin(entry.newPin);
+    if (mounted) {
+      setState(() => _hasPin = true);
+      _showMessage('Offline PIN saved. You can now unlock without internet.');
+    }
+  }
+
+  Future<void> _removePin() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove offline PIN?'),
+        content: const Text('You will need internet to sign in again.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _pinService.clearPin();
+    if (mounted) {
+      setState(() => _hasPin = false);
+      _showMessage('Offline PIN removed.');
     }
   }
 
@@ -179,16 +238,159 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
               const SizedBox(height: 24),
               const Text(
                 'Changing either one signs out this device and removes saved '
-                'fingerprint access. The next treasurer sets up fresh biometrics.',
+                'fingerprint access and offline PIN. The next treasurer sets '
+                'up fresh biometrics.',
                 style: TextStyle(
                   fontSize: 16,
                   color: GmpcColors.textSecondary,
                 ),
               ),
+              const SizedBox(height: 32),
+              const Text('Offline PIN', style: TextStyle(fontSize: 20)),
+              const SizedBox(height: 8),
+              Text(
+                _hasPin
+                    ? 'A 4–6 digit PIN is set. Use it on the login screen to '
+                        'open the app without internet.'
+                    : 'Set a 4–6 digit PIN so you can open the app without '
+                        'internet after your first sign-in.',
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: GmpcColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: GmpcSizes.minTapHeight,
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _managePin,
+                  icon: const Icon(Icons.pin_outlined),
+                  label: Text(_hasPin ? 'Change PIN' : 'Set Offline PIN'),
+                ),
+              ),
+              if (_hasPin) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: GmpcSizes.minTapHeight,
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : _removePin,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Remove PIN'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: GmpcColors.error,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PinSetupResult {
+  const _PinSetupResult({required this.newPin, this.current});
+
+  final String newPin;
+  final String? current;
+}
+
+class _PinSetupDialog extends StatefulWidget {
+  const _PinSetupDialog({required this.changing});
+
+  final bool changing;
+
+  @override
+  State<_PinSetupDialog> createState() => _PinSetupDialogState();
+}
+
+class _PinSetupDialogState extends State<_PinSetupDialog> {
+  final _currentController = TextEditingController();
+  final _newController = TextEditingController();
+  final _confirmController = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final newPin = _newController.text.trim();
+    if (!RegExp(r'^\d{4,6}$').hasMatch(newPin)) {
+      setState(() => _error = 'Use 4 to 6 digits.');
+      return;
+    }
+    if (newPin != _confirmController.text.trim()) {
+      setState(() => _error = 'PINs do not match.');
+      return;
+    }
+    Navigator.pop(
+      context,
+      _PinSetupResult(
+        newPin: newPin,
+        current: widget.changing ? _currentController.text.trim() : null,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.changing ? 'Change PIN' : 'Set Offline PIN'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.changing) ...[
+            TextField(
+              controller: _currentController,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Current PIN',
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          TextField(
+            controller: _newController,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            decoration: const InputDecoration(
+              labelText: 'New PIN (4–6 digits)',
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _confirmController,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            decoration: InputDecoration(
+              labelText: 'Confirm new PIN',
+              counterText: '',
+              errorText: _error,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Save PIN')),
+      ],
     );
   }
 }

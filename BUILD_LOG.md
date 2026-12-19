@@ -591,3 +591,183 @@ None in this step.
 | `flutter analyze` | PASS — No issues found (53.4s) |
 
 ---
+
+## 2026-12-19 — Phase 4 — Dashboard correction, layout and portal polish
+
+### Folder/file tree created or modified
+```
+./treasurer_app/
+├── lib/core/
+│   ├── theme/gmpc_theme.dart                            (modified: radii + type scale)
+│   ├── utils/money.dart                                 (new: thousands-separated GH₵)
+│   └── widgets/
+│       ├── page_header.dart                             (new: shared gradient header)
+│       └── year_stepper.dart                            (new: shared year control)
+├── lib/features/
+│   ├── shell/home_shell.dart                            (modified: shared year, 5 tabs)
+│   ├── dashboard/dashboard_screen.dart                  (reworked layout + logic)
+│   ├── welfare/
+│   │   ├── welfare_screen.dart                          (header, refresh, year reload)
+│   │   ├── member_picker_sheet.dart                     (new)
+│   │   └── arrears_screen.dart                          (new)
+│   ├── reports/reports_screen.dart                      (new)
+│   ├── members/
+│   │   ├── members_screen.dart                          (header, refresh, money)
+│   │   └── member_profile_screen.dart                   (header contrast, money)
+│   ├── more/more_screen.dart                            (header, refresh, money)
+│   └── settings/welfare_setup_screen.dart               (label: per-member target)
+└── web_portal/src/
+    ├── app/globals.css                                  (modified: print page breaks)
+    └── components/
+        ├── OversightDashboard.tsx                       (modified: search, sticky, totals)
+        └── RegistrationForm.tsx                         (modified: copy code + duplicate-phone guard)
+./supabase/migrations/005_registration_guards.sql        (new, optional: phone-taken RPC)
+```
+
+### Packages changed
+| Package | Change |
+|---|---|
+| — | No new dependencies |
+
+### Summary
+- **Annual target fixed.** Stored `annual_target` remains the per-member annual contribution (`monthly × 12`); the label now says so. Group targets are computed live as `active members × monthly × 12` on both the dashboard and the oversight portal, so the progress bar no longer pins at 100% after one payment.
+- **Welfare year shared by every tab.** `HomeShell` owns the year and passes it down; each tab reloads through `didUpdateWidget`. Recording a payment always lands in the year shown on screen.
+- **Dashboard rebuilt.** Shorter header with the big total, target, carry-over and sync state; duplicate target card removed; four actionable tiles (Members, Fully paid, Outstanding, Pending approval); one-tap **Record payment** that opens a member picker and lands on the month grid; follow-up list capped at three with **View all**; recent payments are tappable and can re-open the receipt; outbox badge on the sync icon; persisted last-sync time; first-load spinner.
+- **Money formatting.** All amounts use one helper with thousands separators (`GH₵ 12,345.00`), with `FittedBox` on hero numbers so large totals never ellipsize.
+- **Consistency pass.** One `GmpcPageHeader` for Home/Welfare/Members/Reports/More, shared radii (`12 / 16 / 24`) and type scale, gradient extends behind the status bar, higher-contrast header captions, pull-to-refresh on all tabs.
+- **Reports tab.** Year CSV export, per-member statement CSV, and a copyable monthly summary.
+- **Web portal.** Oversight table now has a sticky member column, a Paid/12 column, a paid-per-month footer, member search, and print page breaks. Registration success shows a **Copy code** button, and both forms warn if a phone number already exists (advisory; skipped if migration 005 is not applied).
+
+### Screens touched
+Home, Welfare, Members, Member Profile, Reports, More, Welfare Settings; web `/oversight`, `/register`.
+
+### Manual setup still pending
+- `annual_target` semantics are unchanged in the database, so the dashboard fix needs no migration.
+- Optional new migration: `./supabase/migrations/005_registration_guards.sql` adds `gmpc_phone_taken(text)` for the web forms' duplicate-phone warning. Apply it last, after `004_payment_notes.sql`; without it the check is skipped and registration still works.
+- All prior Supabase, Vercel and device-testing items still apply.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `flutter analyze` | PASS — No issues found (25.0s) |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — 119.3s; Supabase defines now baked in |
+| `adb install -r app-debug.apk` | PASS — installed on `NW5QPQ196B083147` |
+| `adb shell am start` + logcat scan | PASS — Supabase init completed; no Flutter/Dart errors |
+| `npm run lint` | PASS — no ESLint errors |
+| `npm run build` | PASS — 6 routes built (4 dynamic) |
+
+### Notes
+- The Maven download issue cleared: the full Gradle build now succeeds with the pinned NDK `27.1.12297006`.
+- Build prints a warning that the `flutter_image_compress_common` plugin applies KGP (future Flutter versions will reject it) and that the Impeller opt-out in `AndroidManifest.xml` is deprecated. Neither blocks the build today.
+- Device UI walk-through (login, target maths, year switch, receipts, offline sync) still needs to be done with the phone unlocked.
+
+---
+
+## 2026-12-19 — Phase 4b — Device findings, target fix and concurrent-session reconciliation
+
+### Folder/file tree created or modified
+```
+./treasurer_app/
+├── lib/core/widgets/
+│   ├── year_stepper.dart                                 (deleted: duplicate of year_switcher)
+│   └── year_switcher.dart                                (kept: single shared year control)
+├── lib/features/
+│   ├── shell/home_shell.dart                             (modified: light scaffold background restored)
+│   ├── dashboard/dashboard_screen.dart                   (modified: group target, labels, money, past-year totals)
+│   ├── settings/welfare_setup_screen.dart                (modified: fixed label/value overflow)
+│   ├── welfare/welfare_screen.dart                       (modified: uses YearSwitcher)
+│   ├── members/members_screen.dart                       (modified: uses YearSwitcher)
+│   ├── reports/reports_screen.dart                       (modified: uses YearSwitcher)
+│   └── more/more_screen.dart                             (modified: uses YearSwitcher)
+./supabase/migrations/
+├── 003_member_is_active.sql                              (concurrent work: members.is_active for archive)
+├── 004_payment_notes.sql                                 (concurrent work: welfare_payments.note)
+├── 005_registration_guards.sql                           (renamed from my 003 to avoid number clash)
+└── 001, 002                                              (unchanged)
+```
+
+### Summary
+- **Live-device review found and fixed:**
+  - `Welfare Settings` — the "Annual target per member (GH₵)" + amount row overflowed by 94 px on the 360 dp phone. Shortened the label to "Annual target per member", wrapped it in `Expanded` and used `formatMoney` for the amount. (This was the screen that was open on the phone.)
+  - White cards sitting on a royal-blue scaffold made the headings/captions on Welfare, Reports and More low-contrast; `HomeShell` scaffold is back to the light `surface` colour so all tabs read like the rest of the app.
+  - The dashboard rewrite from the concurrent session had reintroduced the per-member vs group target bug (`_setting.annualTarget` compared with all-members collected, pinning the bar at 100%). Restored `groupTarget = per-member target × active members` for the progress bar and header line, added a "Group target" breakdown card ("N active members × GH₵ X each"), and made past-year month cards show the year total instead of GH₵ 0.
+  - Dashboard header title shortened to "Dashboard" so it no longer wraps beside the two action icons; money fields use `formatMoney` with `FittedBox` so big totals never clip; "Pending IDs / Awaiting GMPC code" renamed to "Pending approval / Awaiting approval" (every member has a code; `pending` means awaiting approval).
+  - Removed the duplicate `year_stepper.dart`; all five tabs now use the one `YearSwitcher`.
+- **Concurrent session work now in the tree and logged:** member archive flag (`is_active`, migration `003`), payment `note` field (migration `004`, Drift schema v3), member management screen (approve / edit / archive), activity log screen, reports monthly chart, and login convenience (PIN / fingerprint unlock). These needed no conflicts resolved beyond the dashboard/year-widget items above.
+- **Migration order is now unambiguous:** `001`, `002`, `003_member_is_active`, `004_payment_notes`, `005_registration_guards` (the optional phone-taken RPC from the web forms).
+- **Removed three crash/log files** that were sitting untracked in the repo root (`hs_err_pid14472.log`, `replay_pid14472.log`, `analyze_out.log`).
+
+### Screens reviewed on device (720×1560 phone)
+Home dashboard (header, stat tiles, month card, target card, trend, recent payments), Welfare, Members, Reports, More, Welfare Settings.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `flutter analyze` | PASS — No issues found (73.4s) |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — 103.8s |
+| `adb install -r app-debug.apk` | PASS — reinstalled on `NW5QPQ196B083147`; local SQLite data preserved |
+| App launch + screenshot review | PASS — no Flutter errors; settings overflow found and fixed in code |
+
+### Follow-up
+- The reinstall brought the app back to its login screen; sign in again (fingerprint unlock should work if enrolled). Local data under `app_flutter/gmpc_welfare.sqlite` is intact.
+- Re-check the Welfare Settings screen after signing in to confirm the label row no longer overflows.
+- Run the three new migrations (`003_member_is_active`, `004_payment_notes`, then the optional `005_registration_guards`) in order and reconfirm the web build.
+
+---
+
+
+---
+
+## 2026-12-19 — Dashboard collection trend overflow fix
+
+### Folder/file tree created or modified
+```
+./treasurer_app/
+└── lib/features/dashboard/dashboard_screen.dart   (modified: _trendCard layout)
+```
+
+### Packages changed
+| Package | Change |
+|---|---|
+| — | No new dependencies |
+
+### Summary
+- The "Collection trend" card used a fixed 112 px row where the value label, gap, tallest bar (76 px), gap and month label needed ~116 px, so Flutter painted the red `BOTTOM OVERFLOWED BY … PIXELS` stripe over the chart. Reports' monthly list was checked and has no fixed-height rows.
+- Rebuilt the chart so it cannot overflow at any font scale or bar value: card row is 140 px, the bar sits inside an `Expanded` area and is sized as a fraction of the space actually available; the value and month labels are single-line `FittedBox`es. Zero months keep a short baseline bar.
+
+### Screens touched
+Home dashboard.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `flutter analyze` | PASS — No issues found (63.7s) |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — 91.5s |
+| `adb install -r app-debug.apk` | PASS — reinstalled on `NW5QPQ196B083147` (data preserved) |
+
+### Follow-up
+- Device was back on the login screen after reinstall, so the fixed chart still needs a quick visual check once signed in.
+
+---
+
+## 2026-12-19 — Web copy clarification + password-reset lint fix
+
+### Folder/file tree created or modified
+```
+./web_portal/src/components/
+├── LoginForm.tsx            (modified: staff sign-in description)
+└── ResetPasswordForm.tsx    (modified: initial state derived from URL error instead of setState in effect)
+```
+
+### Summary
+- `LoginForm` now says the page is for GMPC staff accounts (volunteer, oversight or treasurer) instead of "For volunteers and oversight only", which made it look like both portals were volunteer-only.
+- Fixed `react-hooks/set-state-in-effect` lint error introduced with the concurrent session's new `/reset-password` page by deriving the expired/error state from the URL parameters on first render.
+- Live Supabase setup confirmed complete: all functions, RLS policies, private `member-photos` bucket + storage policies, treasurer staff row and 2026 Welfare Settings row present. Local `next dev` verified `/register` shows the open form, `gmpc_registration_status` returns true and `gmpc_phone_taken` responds.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `npm run lint` | PASS — no ESLint errors |
+| `npm run build` | PASS — 7 routes (5 dynamic), includes `/reset-password` |
+
+---

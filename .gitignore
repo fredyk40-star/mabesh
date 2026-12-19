@@ -23,3 +23,10 @@ treasurer_app/coverage/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Private local setup notes (do not commit)
+SETUP_NOTES.md
+
+# Build/agent artifacts
+treasurer_app/android/build/
+web_portal/AGENTS.md

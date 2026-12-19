@@ -6,19 +6,8 @@
 -- through a security-definer RPC that returns only the new GMPC code.
 -- =====================================================================
 
--- Public status view: exposes ONLY the on/off flag, never settings amounts.
-CREATE OR REPLACE VIEW public.gmpc_registration_status AS
-SELECT COALESCE(
-  (SELECT registration_link_active
-   FROM public.welfare_settings
-   ORDER BY year DESC
-   LIMIT 1),
-  false
-) AS registration_link_active;
-
-GRANT SELECT ON public.gmpc_registration_status TO anon, authenticated;
-
--- Gate used by the RPC and the Storage upload policy.
+-- Gate used by the view, RPC and the Storage upload policy.
+-- Must be created before the view that calls it.
 CREATE OR REPLACE FUNCTION public.gmpc_registration_open()
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -37,6 +26,13 @@ $$;
 
 REVOKE ALL ON FUNCTION public.gmpc_registration_open() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.gmpc_registration_open() TO anon, authenticated;
+
+-- Public status view: exposes ONLY the on/off flag, never settings amounts.
+CREATE OR REPLACE VIEW public.gmpc_registration_status
+WITH (security_invoker = true) AS
+SELECT public.gmpc_registration_open() AS registration_link_active;
+
+GRANT SELECT ON public.gmpc_registration_status TO anon, authenticated;
 
 -- Registration RPC: inserts a pending member and returns only id + code.
 CREATE OR REPLACE FUNCTION public.gmpc_register_member(

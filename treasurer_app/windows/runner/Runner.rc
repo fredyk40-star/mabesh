@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "org.gmpc" "\0"
-            VALUE "FileDescription", "gmpc_treasurer" "\0"
+            VALUE "FileDescription", "GMPC" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "gmpc_treasurer" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 org.gmpc. All rights reserved." "\0"
             VALUE "OriginalFilename", "gmpc_treasurer.exe" "\0"
-            VALUE "ProductName", "gmpc_treasurer" "\0"
+            VALUE "ProductName", "GMPC" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
