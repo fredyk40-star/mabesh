@@ -943,3 +943,28 @@ Register Member, Edit Member, Member Profile, and web `/register`, `/volunteer`.
 | `npm run lint` | PASS — no ESLint errors |
 | `npm run build` | PASS — production build clean, 7 routes |
 | Local `next start` + `/register` pre-006 check | PASS — basic form still renders while migration 006 is pending |
+
+---
+
+## 2026-12-19 — Confirm 006 live + harden staff RPC grants (007)
+
+### Folder/file tree created or modified
+```
+./supabase/migrations/
+└── 007_harden_function_grants.sql     (new: NULL-safe role helpers, anon revoke on staff RPC/helpers)
+./BUILD_LOG.md                         (updated)
+```
+
+### Summary
+- Confirmed live that `006_member_profile_fields.sql` has been applied: `gmpc_member_duplicates` responds anonymously, and both extended registration RPCs resolve with the new arguments. The deployed web `/register` page now renders all new fields automatically.
+- **Security finding during verification:** because `gmpc_current_role()` returns `NULL` for anonymous/non-staff users, the existing `IF NOT (gmpc_is_treasurer() OR gmpc_is_volunteer())` check evaluated to `NULL` and did not raise; an anon probe of `gmpc_staff_register_member` reached the name validation step. Supabase default function grants also left `anon` able to execute the staff RPC.
+- **Migration `007_harden_function_grants.sql`:** wraps role helpers in `COALESCE(..., false)`, revokes `anon` + `PUBLIC` on the role helpers and `gmpc_staff_register_member`, and recreates the staff RPC with an explicit NULL-safe authorisation check. Public registration RPC/helper grants are unchanged.
+- **Action required:** run `supabase/migrations/007_harden_function_grants.sql` in Supabase SQL Editor. Migration order is now `001` → `002_web_portal` → `003_member_is_active` → `004_payment_notes` → `005_registration_guards` → `006_member_profile_fields` → `007_harden_function_grants`.
+- Verified new APK installs and launches on `NW5QPQ196B083147` (device login screen shown, no crash).
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| Live anon RPC probes (`gmpc_member_duplicates`, extended `gmpc_register_member`) | PASS — 006 active; empty name returns expected validation error |
+| Live `/register` HTML check | PASS — all new profile fields present |
+| `adb install -r app-debug.apk` + launch screenshot | PASS — app launches on device |
