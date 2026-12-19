@@ -968,3 +968,41 @@ Register Member, Edit Member, Member Profile, and web `/register`, `/volunteer`.
 | Live anon RPC probes (`gmpc_member_duplicates`, extended `gmpc_register_member`) | PASS — 006 active; empty name returns expected validation error |
 | Live `/register` HTML check | PASS — all new profile fields present |
 | `adb install -r app-debug.apk` + launch screenshot | PASS — app launches on device |
+
+---
+
+## 2026-12-19 — Treasurer dashboard: recent payments auto-sliding carousel
+
+### Folder/file tree created or modified
+```
+./treasurer_app/
+├── lib/features/dashboard/
+│   ├── recent_payments_carousel.dart     (new: auto-sliding payment card carousel)
+│   └── dashboard_screen.dart             (modified: recent payments replaced with carousel; pass active + member map)
+├── lib/features/shell/home_shell.dart    (modified: passes `active: _index == 0` to dashboard)
+└── test/
+    └── recent_payments_carousel_test.dart (new: widget test for layout, auto-slide, pause, swipe)
+./BUILD_LOG.md                           (updated)
+```
+
+### Packages changed
+| Package | Change |
+|---|---|
+| — | No new dependencies (uses existing `intl`, Flutter `PageView`) |
+
+### Summary
+- Replaced the vertical list of up to 5 recent-payment tiles with a compact **auto-sliding carousel card** (height ~136 dp + dots), keeping the dashboard much shorter.
+- **Transitions:** adjacent cards peek from the sides (`viewportFraction 0.9`); active card scales up and fades in as it centres, using a 600 ms `easeInOutCubic` animation every 4.5 s.
+- **Added ideas:** `Latest` highlight on the newest payment, member photo/initials, payment note preview (truncated), tap a card to open the member profile, swipe both directions in an infinite loop, tappable dot indicators (animated active pill), and a small **pause/play** control beside the dots.
+- **Smart pausing:** auto-play pauses while the user touches/swipes the carousel, when the dashboard tab is hidden, when the app is backgrounded, and when the device requests reduced motion; it resumes automatically afterwards. Card height scales with system font size for senior-friendly large text.
+- Shows up to **8** recent payments (swipeable) instead of the previous 5 stacked tiles.
+
+### Screens touched
+Treasurer Dashboard (Home tab), plus HomeShell tab wiring.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `flutter analyze` | PASS — No issues found |
+| `flutter test test/recent_payments_carousel_test.dart` | PASS — fits at 360 dp, auto-advances, pauses, swipes while paused |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — `app-debug.apk` built and installed on `NW5QPQ196B083147` |

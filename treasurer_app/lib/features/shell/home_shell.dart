@@ -11,11 +11,7 @@ import '../welfare/welfare_screen.dart';
 
 /// Main app shell with a bottom tab bar: Home, Welfare, Members, Reports, More.
 class HomeShell extends StatefulWidget {
-  const HomeShell({
-    super.key,
-    required this.year,
-    required this.database,
-  });
+  const HomeShell({super.key, required this.year, required this.database});
 
   final int year;
   final AppDatabase database;
@@ -58,6 +54,7 @@ class _HomeShellState extends State<HomeShell> {
             refresh: _refresh,
             onOpenTab: _goTo,
             onYearChange: _changeYear,
+            active: _index == 0,
           ),
           WelfareScreen(
             year: _year,

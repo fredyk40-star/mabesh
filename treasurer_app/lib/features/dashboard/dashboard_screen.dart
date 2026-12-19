@@ -16,6 +16,7 @@ import '../members/member_registration_screen.dart';
 import '../settings/welfare_setup_screen.dart';
 import '../welfare/arrears_screen.dart';
 import '../welfare/welfare_actions.dart';
+import 'recent_payments_carousel.dart';
 
 /// Home tab: overview of the welfare year with money, member and payment
 /// statistics, quick actions, trend and recent activity.
@@ -27,6 +28,7 @@ class DashboardScreen extends StatefulWidget {
     required this.refresh,
     required this.onOpenTab,
     required this.onYearChange,
+    this.active = true,
   });
 
   final int year;
@@ -34,6 +36,9 @@ class DashboardScreen extends StatefulWidget {
   final AppRefresh refresh;
   final ValueChanged<int> onOpenTab;
   final ValueChanged<int> onYearChange;
+
+  /// False while another bottom tab is showing.
+  final bool active;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -111,10 +116,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   double get _monthlyAmount => _setting?.monthlyAmount ?? 20;
 
-  double get _collected => _paidPayments.fold<double>(
-        0,
-        (sum, payment) => sum + payment.amount,
-      );
+  double get _collected =>
+      _paidPayments.fold<double>(0, (sum, payment) => sum + payment.amount);
 
   /// Stored `annual_target` is one member's yearly contribution. The group
   /// target is what all currently active members should pay together.
@@ -158,13 +161,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return total * _monthlyAmount;
   }
 
-  int get _membersInArrears => _activeMembers
-      .where((member) => _unpaidDueFor(member.id) > 0)
-      .length;
+  int get _membersInArrears =>
+      _activeMembers.where((member) => _unpaidDueFor(member.id) > 0).length;
 
-  int get _pendingCount => _activeMembers
-      .where((member) => member.status == 'pending')
-      .length;
+  int get _pendingCount =>
+      _activeMembers.where((member) => member.status == 'pending').length;
 
   double get _collectedThisMonth {
     if (_year != _todayYear) return _collected;
@@ -194,13 +195,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return 'All synced  •  ${_dates.formatDateTime(_lastSync!)}';
     }
     return 'All changes synced';
-  }
-
-  Member? _memberFor(String id) {
-    for (final member in _members) {
-      if (member.id == id) return member;
-    }
-    return null;
   }
 
   void _message(String text) {
@@ -323,14 +317,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final monthProgress = _year != _todayYear
         ? _progress
         : (monthTarget <= 0
-            ? 0.0
-            : (_collectedThisMonth / monthTarget).clamp(0.0, 1.0));
+              ? 0.0
+              : (_collectedThisMonth / monthTarget).clamp(0.0, 1.0));
     final recentPayments = [..._paidPayments]
       ..sort((a, b) => b.paidAt.compareTo(a.paidAt));
-    final arrearsMembers = active
-        .where((member) => _unpaidDueFor(member.id) > 0)
-        .toList()
-      ..sort((a, b) => _unpaidDueFor(b.id).compareTo(_unpaidDueFor(a.id)));
+    final membersById = {for (final member in _members) member.id: member};
+    final arrearsMembers =
+        active.where((member) => _unpaidDueFor(member.id) > 0).toList()
+          ..sort((a, b) => _unpaidDueFor(b.id).compareTo(_unpaidDueFor(a.id)));
 
     return SafeArea(
       bottom: false,
@@ -396,8 +390,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   if (recentPayments.isEmpty)
                     _emptyCard('No payments recorded for $_year yet.')
                   else
-                    for (final payment in recentPayments.take(5))
-                      _paymentTile(payment),
+                    RecentPaymentsCarousel(
+                      payments: recentPayments,
+                      membersById: membersById,
+                      year: _year,
+                      dates: _dates,
+                      active: widget.active,
+                      onOpenMember: _openProfile,
+                    ),
                 ],
               ),
             ),
@@ -792,11 +792,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Text(
                   _year == _todayYear
                       ? '$memberCount active '
-                          'member${memberCount == 1 ? '' : 's'}  •  '
-                          '${formatMoney(memberCount * _monthlyAmount)} expected'
+                            'member${memberCount == 1 ? '' : 's'}  •  '
+                            '${formatMoney(memberCount * _monthlyAmount)} expected'
                       : '${_paidPayments.length} payment'
-                          '${_paidPayments.length == 1 ? '' : 's'}  •  '
-                          '${formatMoney(_groupTarget)} target',
+                            '${_paidPayments.length == 1 ? '' : 's'}  •  '
+                            '${formatMoney(_groupTarget)} target',
                   style: const TextStyle(
                     fontSize: 12,
                     color: GmpcColors.textSecondary,
@@ -929,8 +929,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 final ratio = maxTotal <= 0
                                     ? 0.08
                                     : (entry.total / maxTotal).clamp(0.08, 1.0);
-                                final barHeight =
-                                    (available * ratio).clamp(6.0, available);
+                                final barHeight = (available * ratio).clamp(
+                                  6.0,
+                                  available,
+                                );
                                 return Align(
                                   alignment: Alignment.bottomCenter,
                                   child: SizedBox(
@@ -953,8 +955,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         ),
                                         borderRadius:
                                             const BorderRadius.vertical(
-                                          top: Radius.circular(6),
-                                        ),
+                                              top: Radius.circular(6),
+                                            ),
                                       ),
                                     ),
                                   ),
@@ -1139,70 +1141,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _paymentTile(WelfarePayment payment) {
-    final member = _memberFor(payment.memberId);
-    final date = _dates.formatDate(payment.paidAt);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: GmpcColors.background,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: GmpcColors.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: GmpcColors.successSurface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.check_rounded,
-              color: GmpcColors.success,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  member?.fullName ?? 'Unknown member',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${monthLabels[payment.month - 1]} $_year  •  $date',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: GmpcColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            formatMoney(payment.amount),
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: GmpcColors.success,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _emptyCard(String text) {
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1214,10 +1152,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 15,
-          color: GmpcColors.textSecondary,
-        ),
+        style: const TextStyle(fontSize: 15, color: GmpcColors.textSecondary),
       ),
     );
   }
