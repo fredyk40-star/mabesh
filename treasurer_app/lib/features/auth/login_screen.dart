@@ -6,6 +6,7 @@ import '../../data/local/app_database.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/services/local_pin_service.dart';
 import '../../data/services/live_date_service.dart';
+import '../../data/services/sync_service.dart';
 import '../settings/welfare_setup_screen.dart';
 import '../shell/home_shell.dart';
 
@@ -82,18 +83,38 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   /// Uses the device's real date. Never a hardcoded demo date.
-  Future<void> _openNextScreen() async {
+  Future<void> _openNextScreen({bool refreshRemoteSettings = false}) async {
     final year = _dates.currentYear();
+    var settingsRefreshFailed = false;
+    if (refreshRemoteSettings) {
+      try {
+        await SyncService(database: _database).pullWelfareSetting(year);
+      } catch (_) {
+        settingsRefreshFailed = true;
+      }
+    }
+
     final setting = await _database.settingForYear(year);
     if (!mounted) return;
 
     if (setting == null) {
+      if (settingsRefreshFailed) {
+        _showMessage(
+          'Could not load saved welfare settings. Check your connection and try signing in again.',
+        );
+        return;
+      }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => WelfareSetupScreen(year: year, database: _database),
         ),
       );
     } else {
+      if (settingsRefreshFailed) {
+        _showMessage(
+          'Could not refresh welfare settings. Using this device\'s saved settings.',
+        );
+      }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => HomeShell(year: year, database: _database),
@@ -115,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
       await _auth.storeVerifiedSession();
-      await _openNextScreen();
+      await _openNextScreen(refreshRemoteSettings: true);
     } catch (_) {
       _showMessage('Sign in failed. Check your email and password.');
     } finally {

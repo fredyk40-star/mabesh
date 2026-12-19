@@ -40,6 +40,120 @@ body {
   border: 1px solid var(--gmpc-border);
   border-radius: 16px;
   padding: 24px;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.gmpc-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
+  border-color: var(--gmpc-accent);
+}
+
+@keyframes gmpcFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gmpcSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gmpcPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.animate-fade-in {
+  animation: gmpcFadeIn 320ms ease-out both;
+}
+
+.animate-slide-in {
+  animation: gmpcSlideIn 320ms ease-out both;
+}
+
+.animate-pulse-soft {
+  animation: gmpcPulse 2.4s ease-in-out infinite;
+}
+
+.gmpc-progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--gmpc-border);
+  overflow: hidden;
+}
+
+.gmpc-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gmpc-primary), var(--gmpc-accent));
+  transition: width 600ms ease;
+}
+
+.gmpc-tab {
+  position: relative;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  color: var(--gmpc-muted);
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.gmpc-tab:hover {
+  color: var(--gmpc-ink);
+  background: rgba(11, 77, 187, 0.06);
+}
+
+.gmpc-tab-active {
+  color: var(--gmpc-primary);
+  background: rgba(11, 77, 187, 0.1);
+}
+
+.gmpc-carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--gmpc-border);
+  transition: width 200ms ease, background 200ms ease;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+
+.gmpc-carousel-dot-active {
+  width: 24px;
+  background: var(--gmpc-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-in,
+  .animate-pulse-soft {
+    animation: none;
+  }
+  .gmpc-card,
+  .gmpc-button,
+  .gmpc-progress > span {
+    transition: none;
+  }
 }
 
 .gmpc-label {

@@ -78,6 +78,26 @@ class SyncService {
     );
   }
 
+  /// Downloads one year's settings without pushing local defaults first.
+  Future<bool> pullWelfareSetting(int year) async {
+    final row = await _supabase
+        .from('welfare_settings')
+        .select()
+        .eq('year', year)
+        .maybeSingle();
+    if (row == null) return false;
+
+    return _database.upsertRemoteSetting(
+      year: (row['year'] as num).toInt(),
+      monthlyAmount: (row['monthly_amount'] as num).toDouble(),
+      annualTarget: (row['annual_target'] as num).toDouble(),
+      carryOverUnpaid: (row['carry_over_arrears'] as bool?) ?? false,
+      registrationLinkActive:
+          (row['registration_link_active'] as bool?) ?? true,
+      configuredAt: _readDate(row['configured_at']),
+    );
+  }
+
   // -------------------------------------------------------------------
   // Push
   // -------------------------------------------------------------------

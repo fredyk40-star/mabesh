@@ -27,16 +27,35 @@ export default async function VolunteerPage() {
   if (role !== "volunteer") redirect("/oversight");
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-8">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
       <div className="no-print flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Logo height={70} />
+        <div className="flex items-center gap-4 animate-fade-in">
+          <Logo height={60} />
           <div>
-            <h1 className="text-xl font-bold">Volunteer Desk</h1>
-            <p className="gmpc-muted text-base">Registration only</p>
+            <h1 className="text-2xl font-bold">Volunteer Desk</h1>
+            <p className="gmpc-muted text-base">Fast member registration</p>
           </div>
         </div>
         <SignOutButton />
+      </div>
+
+      <div className="no-print mt-6 grid gap-4 sm:grid-cols-3">
+        {[
+          { label: "Step 1", text: "Enter name & phone" },
+          { label: "Step 2", text: "Pick group" },
+          { label: "Step 3", text: "Save & share code" },
+        ].map((item, index) => (
+          <div
+            key={item.label}
+            className="gmpc-card gmpc-card-hover animate-fade-in text-center"
+            style={{ animationDelay: `${index * 80}ms` }}
+          >
+            <p className="text-sm font-semibold text-gmpc-primary">
+              {item.label}
+            </p>
+            <p className="gmpc-muted mt-1 text-sm">{item.text}</p>
+          </div>
+        ))}
       </div>
 
       <p className="gmpc-muted mt-6 text-base">
@@ -44,11 +63,14 @@ export default async function VolunteerPage() {
         see payments, arrears or balances.
       </p>
 
-      <div className="mt-5">
+      <div className="mt-5 animate-slide-in">
         <RegistrationForm mode="volunteer" extendedReady={extendedReady} />
       </div>
 
-      <Link href="/" className="gmpc-muted mt-6 block text-base">
+      <Link
+        href="/"
+        className="gmpc-muted mt-6 inline-flex items-center gap-2 text-base transition hover:text-gmpc-primary"
+      >
         ← Back to GMPC home
       </Link>
     </main>

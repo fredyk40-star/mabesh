@@ -67,6 +67,7 @@ export function RegistrationForm({
   const [duplicateWarning, setDuplicateWarning] = useState<string[]>([]);
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(mode === "public");
 
   const maxDate = todayIso();
 
@@ -378,9 +379,18 @@ export function RegistrationForm({
       </div>
 
       {extendedReady && (
-        <>
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="email">
+        <details
+          className="mt-4 rounded-xl border border-gmpc-border bg-white p-4 open:shadow-sm"
+          open={detailsOpen}
+          onToggle={(event) =>
+            setDetailsOpen((event.target as HTMLDetailsElement).open)
+          }
+        >
+          <summary className="cursor-pointer select-none text-lg font-semibold text-gmpc-primary">
+            Additional details (optional)
+          </summary>
+          <div className="mt-4">
+            <label className="gmpc-label" htmlFor="email">
           Email (optional)
         </label>
         <input
@@ -590,7 +600,7 @@ export function RegistrationForm({
           </span>
         </span>
       </label>
-        </>
+        </details>
       )}
 
       {mode === "public" && (

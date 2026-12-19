@@ -173,6 +173,40 @@ class AppDatabase extends _$AppDatabase {
     )..where((row) => row.year.equals(year))).getSingleOrNull();
   }
 
+  /// Stores a server setting without queuing it to be pushed back.
+  ///
+  /// A pending local edit takes precedence until it has synced.
+  Future<bool> upsertRemoteSetting({
+    required int year,
+    required double monthlyAmount,
+    required double annualTarget,
+    required bool carryOverUnpaid,
+    required bool registrationLinkActive,
+    required DateTime configuredAt,
+  }) async {
+    final pendingEdits =
+        await (select(syncOutbox)..where(
+              (row) =>
+                  row.entityType.equals('welfare_settings') &
+                  row.entityId.equals('$year') &
+                  row.synced.equals(false),
+            ))
+            .get();
+    if (pendingEdits.isNotEmpty) return false;
+
+    await into(welfareSettings).insertOnConflictUpdate(
+      WelfareSettingsCompanion.insert(
+        year: Value(year),
+        monthlyAmount: monthlyAmount,
+        annualTarget: annualTarget,
+        carryOverUnpaid: Value(carryOverUnpaid),
+        registrationLinkActive: Value(registrationLinkActive),
+        configuredAt: configuredAt,
+      ),
+    );
+    return true;
+  }
+
   /// Inserts or replaces the configuration for a year and queues a push to
   /// Supabase, so the public registration switch and amounts stay in step.
   Future<void> saveSetting(WelfareSettingsCompanion setting) async {
