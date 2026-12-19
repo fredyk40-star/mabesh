@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/constants/member_groups.dart';
 import '../../core/theme/gmpc_theme.dart';
+import '../../core/widgets/group_selector.dart';
 import '../../data/local/app_database.dart';
 import 'member_photo_service.dart';
 
@@ -226,11 +228,12 @@ class MemberEditScreen extends StatefulWidget {
 class _MemberEditScreenState extends State<MemberEditScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
-  late final TextEditingController _groupController;
+  late final TextEditingController _customGroupController;
   late final TextEditingController _codeController;
   final _photoService = MemberPhotoService();
 
   late Member _member;
+  String _selectedGroup = '';
   String? _photoPath;
   bool _busy = false;
 
@@ -240,7 +243,16 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
     _member = widget.member;
     _nameController = TextEditingController(text: _member.fullName);
     _phoneController = TextEditingController(text: _member.phone ?? '');
-    _groupController = TextEditingController(text: _member.groupName ?? '');
+    _customGroupController = TextEditingController();
+    final existingGroup = (_member.groupName ?? '').trim();
+    if (existingGroup.isEmpty) {
+      _selectedGroup = '';
+    } else if (kMemberGroups.contains(existingGroup)) {
+      _selectedGroup = existingGroup;
+    } else {
+      _selectedGroup = kOtherGroup;
+      _customGroupController.text = existingGroup;
+    }
     _codeController = TextEditingController(text: _member.memberCode ?? '');
     _photoPath = _member.photoPath;
   }
@@ -249,7 +261,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
-    _groupController.dispose();
+    _customGroupController.dispose();
     _codeController.dispose();
     super.dispose();
   }
@@ -292,6 +304,17 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
       _showMessage('Code format must look like GMPC-0001.');
       return;
     }
+    String? groupName;
+    if (_selectedGroup == kOtherGroup) {
+      final custom = _customGroupController.text.trim();
+      if (custom.isEmpty) {
+        _showMessage('Enter the group name or choose a group.');
+        return;
+      }
+      groupName = custom;
+    } else if (_selectedGroup.isNotEmpty) {
+      groupName = _selectedGroup;
+    }
 
     setState(() => _busy = true);
     try {
@@ -299,7 +322,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
         id: _member.id,
         fullName: name,
         phone: _clean(_phoneController.text),
-        groupName: _clean(_groupController.text),
+        groupName: groupName,
         memberCode: typedCode,
         photoPath: _photoPath,
         status: status,
@@ -452,12 +475,10 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
                 ),
               ),
               const SizedBox(height: GmpcSizes.gap),
-              TextField(
-                controller: _groupController,
-                decoration: const InputDecoration(
-                  labelText: 'Group Name',
-                  prefixIcon: Icon(Icons.groups_outlined),
-                ),
+              GroupSelector(
+                selected: _selectedGroup,
+                customController: _customGroupController,
+                onChanged: (value) => setState(() => _selectedGroup = value),
               ),
               const SizedBox(height: GmpcSizes.gap),
               TextField(

@@ -843,3 +843,36 @@ Login.
 | `npm run lint` | PASS |
 | `npm run build` | PASS — 7 routes |
 | `vercel --prod --yes` | PASS — READY, aliased to `https://gmpc-welfare.vercel.app` |
+
+---
+
+## 2026-12-19 — Group Name dropdown in member registration
+
+### Folder/file tree created or modified
+```
+./treasurer_app/lib/
+├── core/constants/member_groups.dart                (new: shared list of fellowship groups + Other sentinel)
+├── core/widgets/group_selector.dart                 (new: reusable dropdown with Other -> custom field)
+└── features/members/
+    ├── member_registration_screen.dart              (modified: TextField -> GroupSelector)
+    └── member_management_screen.dart                (modified: edit screen uses GroupSelector, preserves custom groups)
+./web_portal/src/
+├── lib/memberGroups.ts                              (new: same group list for the web form)
+└── components/RegistrationForm.tsx                  (modified: select dropdown + Other custom input)
+```
+
+### Summary
+- **Registration (treasurer app)**, **Edit Member** and both **web registration forms** (public `/register` and staff `/volunteer`) now offer the 17 suggested fellowship groups in a dropdown plus **Other**.
+- **Idea added:** a **Not specified** default (group stays optional), and choosing **Other** reveals a free-text "Enter group name" field (validated non-empty). Existing members with custom/legacy group names open in Edit Member as **Other** with their group pre-filled, so nothing is lost.
+- Lists are kept in sync in `member_groups.dart` and `memberGroups.ts`; no database migration needed (`group_name` remains free text).
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `flutter analyze` | PASS — No issues found (49.9s) |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — 87.3s |
+| `adb install -r` on `NW5QPQ196B083147` | PASS |
+| `npm run lint` | PASS |
+| `npm run build` | PASS — 7 routes |
+| `vercel --prod --yes` | PASS — READY, aliased to `https://gmpc-welfare.vercel.app` |
+| Live `/register` check | PASS — all 18 options + "Other" present |

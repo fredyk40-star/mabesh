@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { MEMBER_GROUPS, OTHER_GROUP } from "@/lib/memberGroups";
 import { createClient } from "@/lib/supabase/client";
 
 /// Reduces a phone photo to a ~400px JPEG (typically 30–50 KB) in the
@@ -29,7 +30,8 @@ export function RegistrationForm({ mode }: { mode: "public" | "volunteer" }) {
   const [supabase] = useState(() => createClient());
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [groupName, setGroupName] = useState("");
+  const [groupChoice, setGroupChoice] = useState("");
+  const [customGroup, setCustomGroup] = useState("");
   const [avatar, setAvatar] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,10 +40,17 @@ export function RegistrationForm({ mode }: { mode: "public" | "volunteer" }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setBusy(true);
     setError("");
     setCode("");
     setCopied(false);
+
+    const chosenGroup =
+      groupChoice === OTHER_GROUP ? customGroup.trim() : groupChoice;
+    if (groupChoice === OTHER_GROUP && !chosenGroup) {
+      setError("Enter the group name or choose a group.");
+      return;
+    }
+    setBusy(true);
 
     try {
       const trimmedPhone = phone.trim();
@@ -82,13 +91,13 @@ export function RegistrationForm({ mode }: { mode: "public" | "volunteer" }) {
           ? {
               p_full_name: fullName.trim(),
               p_phone: phone.trim() || null,
-              p_group_name: groupName.trim() || null,
+              p_group_name: chosenGroup || null,
               p_photo_url: photoUrl,
             }
           : {
               p_full_name: fullName.trim(),
               p_phone: phone.trim() || null,
-              p_group_name: groupName.trim() || null,
+              p_group_name: chosenGroup || null,
             };
 
       const { data, error: rpcError } = await supabase.rpc(rpcName, args);
@@ -100,7 +109,8 @@ export function RegistrationForm({ mode }: { mode: "public" | "volunteer" }) {
       setCode(memberCode ?? "Saved");
       setFullName("");
       setPhone("");
-      setGroupName("");
+      setGroupChoice("");
+      setCustomGroup("");
       setAvatar(null);
     } catch {
       setError("Could not save the member. Please try again.");
@@ -175,14 +185,31 @@ export function RegistrationForm({ mode }: { mode: "public" | "volunteer" }) {
 
       <div className="mt-4">
         <label className="gmpc-label" htmlFor="groupName">
-          Group Name
+          Group Name (optional)
         </label>
-        <input
+        <select
           id="groupName"
           className="gmpc-input"
-          value={groupName}
-          onChange={(event) => setGroupName(event.target.value)}
-        />
+          value={groupChoice}
+          onChange={(event) => setGroupChoice(event.target.value)}
+        >
+          <option value="">Not specified</option>
+          {MEMBER_GROUPS.map((group) => (
+            <option key={group} value={group}>
+              {group}
+            </option>
+          ))}
+          <option value={OTHER_GROUP}>{OTHER_GROUP}</option>
+        </select>
+        {groupChoice === OTHER_GROUP && (
+          <input
+            className="gmpc-input mt-3"
+            aria-label="Enter group name"
+            placeholder="Enter group name"
+            value={customGroup}
+            onChange={(event) => setCustomGroup(event.target.value)}
+          />
+        )}
       </div>
 
       {mode === "public" && (

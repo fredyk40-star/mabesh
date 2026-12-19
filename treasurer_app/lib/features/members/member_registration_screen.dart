@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/constants/member_groups.dart';
 import '../../core/theme/gmpc_theme.dart';
+import '../../core/widgets/group_selector.dart';
 import '../../data/local/app_database.dart';
 import 'member_photo_service.dart';
 
@@ -26,10 +28,11 @@ class MemberRegistrationScreen extends StatefulWidget {
 class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
   final _fullNameController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _groupController = TextEditingController();
+  final _customGroupController = TextEditingController();
   final _photoService = MemberPhotoService();
   final _uuid = const Uuid();
 
+  String _selectedGroup = '';
   String? _photoPath;
   bool _busy = false;
 
@@ -37,7 +40,7 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
   void dispose() {
     _fullNameController.dispose();
     _phoneController.dispose();
-    _groupController.dispose();
+    _customGroupController.dispose();
     super.dispose();
   }
 
@@ -63,6 +66,17 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
       _showMessage('Enter the member’s full name.');
       return;
     }
+    String? groupName;
+    if (_selectedGroup == kOtherGroup) {
+      final custom = _customGroupController.text.trim();
+      if (custom.isEmpty) {
+        _showMessage('Enter the group name or choose a group.');
+        return;
+      }
+      groupName = custom;
+    } else if (_selectedGroup.isNotEmpty) {
+      groupName = _selectedGroup;
+    }
 
     setState(() => _busy = true);
     try {
@@ -84,9 +98,7 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
         phone: _phoneController.text.trim().isEmpty
             ? null
             : _phoneController.text.trim(),
-        groupName: _groupController.text.trim().isEmpty
-            ? null
-            : _groupController.text.trim(),
+        groupName: groupName,
         photoPath: storedPhoto,
         createdAt: DateTime.now(),
       );
@@ -175,12 +187,10 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
                 ),
               ),
               const SizedBox(height: GmpcSizes.gap),
-              TextField(
-                controller: _groupController,
-                decoration: const InputDecoration(
-                  labelText: 'Group Name',
-                  prefixIcon: Icon(Icons.groups_outlined),
-                ),
+              GroupSelector(
+                selected: _selectedGroup,
+                customController: _customGroupController,
+                onChanged: (value) => setState(() => _selectedGroup = value),
               ),
               const SizedBox(height: 32),
               SizedBox(
