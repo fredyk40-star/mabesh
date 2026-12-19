@@ -771,3 +771,21 @@ Home dashboard.
 | `npm run build` | PASS — 7 routes (5 dynamic), includes `/reset-password` |
 
 ---
+
+---
+
+## 2026-12-19 — Git push + Vercel production deploy
+
+### Summary
+- Committed all Phase 1–4 work (`f099b92`) and pushed `main` to `https://github.com/fredyk40-star/mabesh.git`.
+- `.gitignore` updated to exclude `treasurer_app/android/build/` and the Next-generated `web_portal/AGENTS.md`; secrets (`.env`, `.env.local`, `SETUP_NOTES.md`) remain ignored.
+- Linked Vercel project `welfare-gyf/gmpc-welfare`, added `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for Production, and deployed with `vercel --prod`.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `git push origin main` | PASS — `957de5a..f099b92` |
+| `vercel link --yes --project gmpc-welfare` | PASS — created `welfare-gyf/gmpc-welfare` |
+| `vercel env add ... production` | PASS — both Supabase vars set |
+| `vercel --prod --yes` | PASS — READY, aliased to `https://gmpc-welfare.vercel.app` |
+| Live route check | `/`, `/login`, `/register`, `/reset-password` 200; `/volunteer`, `/oversight` redirect to `/login?next=...` when signed out; `/register` shows the open form |
