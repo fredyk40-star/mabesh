@@ -78,9 +78,12 @@ class _MoreScreenState extends State<MoreScreen> {
     final members = results[1] as List<Member>;
     setState(() {
       _setting = results[0] as WelfareSetting?;
-      _memberCount = members.where((m) => m.isActive).length;
-      _pendingCount =
-          members.where((m) => m.isActive && m.status == 'pending').length;
+      _memberCount = members
+          .where((m) => m.isActive && m.status == 'active')
+          .length;
+      _pendingCount = members
+          .where((m) => m.isActive && m.status == 'pending')
+          .length;
       _pendingSync = results[2] as int;
       _lastSync = results[3] as DateTime?;
     });
@@ -107,9 +110,9 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   Future<void> _openSecurity() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AccountSecurityScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const AccountSecurityScreen()));
   }
 
   Future<void> _openActivityLog() async {
@@ -197,91 +200,93 @@ class _MoreScreenState extends State<MoreScreen> {
           children: [
             _header(),
             Padding(
-            padding: const EdgeInsets.fromLTRB(
-              GmpcSizes.pagePadding,
-              18,
-              GmpcSizes.pagePadding,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _summaryCard(),
-                const SizedBox(height: 20),
-                _sectionTitle('Welfare'),
-                const SizedBox(height: 10),
-                _group([
-                  _tile(
-                    icon: Icons.tune_rounded,
-                    title: 'Welfare Settings',
-                    subtitle: _setting == null
-                        ? 'Set monthly amount for ${widget.year}'
-                        : '${formatMoney(_setting!.monthlyAmount, decimals: 0)} '
-                            'per month for ${widget.year}',
-                    onTap: _openSettings,
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.verified_user_outlined,
-                    title: 'Manage Members',
-                    subtitle: _pendingCount > 0
-                        ? '$_pendingCount pending approval'
-                        : 'Approve, edit or archive members',
-                    badge: _pendingCount > 0 ? '$_pendingCount' : null,
-                    onTap: _openManageMembers,
-                  ),
-                ]),
-                const SizedBox(height: 20),
-                _sectionTitle('Sync & account'),
-                const SizedBox(height: 10),
-                _group([
-                  _tile(
-                    icon: Icons.sync_rounded,
-                    title: 'Sync now',
-                    subtitle: _pendingSync > 0
-                        ? '$_pendingSync change${_pendingSync == 1 ? '' : 's'} waiting to sync'
-                        : _lastSync == null
-                            ? 'All changes synced'
-                            : 'All synced  •  '
+              padding: const EdgeInsets.fromLTRB(
+                GmpcSizes.pagePadding,
+                18,
+                GmpcSizes.pagePadding,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _summaryCard(),
+                  const SizedBox(height: 20),
+                  _sectionTitle('Welfare'),
+                  const SizedBox(height: 10),
+                  _group([
+                    _tile(
+                      icon: Icons.tune_rounded,
+                      title: 'Welfare Settings',
+                      subtitle: _setting == null
+                          ? 'Set monthly amount for ${widget.year}'
+                          : '${formatMoney(_setting!.monthlyAmount, decimals: 0)} '
+                                'per month for ${widget.year}',
+                      onTap: _openSettings,
+                    ),
+                    _divider(),
+                    _tile(
+                      icon: Icons.verified_user_outlined,
+                      title: 'Manage Members',
+                      subtitle: _pendingCount > 0
+                          ? '$_pendingCount pending approval'
+                          : 'Approve, edit or archive members',
+                      badge: _pendingCount > 0 ? '$_pendingCount' : null,
+                      onTap: _openManageMembers,
+                    ),
+                  ]),
+                  const SizedBox(height: 20),
+                  _sectionTitle('Sync & account'),
+                  const SizedBox(height: 10),
+                  _group([
+                    _tile(
+                      icon: Icons.sync_rounded,
+                      title: 'Sync now',
+                      subtitle: _pendingSync > 0
+                          ? '$_pendingSync change${_pendingSync == 1 ? '' : 's'} waiting to sync'
+                          : _lastSync == null
+                          ? 'All changes synced'
+                          : 'All synced  •  '
                                 '${const LiveDateService().formatDateTime(_lastSync!)}',
-                    trailing: _syncing
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          )
-                        : null,
-                    onTap: _syncing ? null : _sync,
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.history_rounded,
-                    title: 'Activity Log',
-                    subtitle: 'Recent payments, voids and member edits',
-                    onTap: _openActivityLog,
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.lock_outline_rounded,
-                    title: 'Account Security',
-                    subtitle: 'Change email, password and device access',
-                    onTap: _openSecurity,
-                  ),
-                  _divider(),
-                  _tile(
-                    icon: Icons.logout_rounded,
-                    title: 'Sign out',
-                    subtitle: 'Clear session and fingerprint on this device',
-                    color: GmpcColors.error,
-                    onTap: _busy ? null : _signOut,
-                  ),
-                ]),
-                const SizedBox(height: 20),
-                _aboutCard(),
-              ],
+                      trailing: _syncing
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : null,
+                      onTap: _syncing ? null : _sync,
+                    ),
+                    _divider(),
+                    _tile(
+                      icon: Icons.history_rounded,
+                      title: 'Activity Log',
+                      subtitle: 'Recent payments, voids and member edits',
+                      onTap: _openActivityLog,
+                    ),
+                    _divider(),
+                    _tile(
+                      icon: Icons.lock_outline_rounded,
+                      title: 'Account Security',
+                      subtitle: 'Change email, password and device access',
+                      onTap: _openSecurity,
+                    ),
+                    _divider(),
+                    _tile(
+                      icon: Icons.logout_rounded,
+                      title: 'Sign out',
+                      subtitle: 'Clear session and fingerprint on this device',
+                      color: GmpcColors.error,
+                      onTap: _busy ? null : _signOut,
+                    ),
+                  ]),
+                  const SizedBox(height: 20),
+                  _aboutCard(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
         ),
       ),
     );
@@ -292,10 +297,7 @@ class _MoreScreenState extends State<MoreScreen> {
       title: 'More',
       subtitle: 'Settings, sync and account tools',
       actions: [
-        YearSwitcher(
-          year: widget.year,
-          onChanged: widget.onYearChange,
-        ),
+        YearSwitcher(year: widget.year, onChanged: widget.onYearChange),
       ],
     );
   }
@@ -426,8 +428,10 @@ class _MoreScreenState extends State<MoreScreen> {
               ),
               if (badge != null) ...[
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: GmpcColors.warningSurface,
                     borderRadius: BorderRadius.circular(20),
@@ -476,10 +480,7 @@ class _MoreScreenState extends State<MoreScreen> {
           Text(
             'Treasurer app  •  Offline-first  •  Works without internet, '
             'then syncs when online.',
-            style: TextStyle(
-              fontSize: 13,
-              color: GmpcColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 13, color: GmpcColors.textSecondary),
           ),
         ],
       ),

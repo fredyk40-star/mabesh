@@ -22,8 +22,7 @@ class Members extends Table {
   TextColumn get email => text().nullable()();
   TextColumn get photoPath => text().nullable()();
   TextColumn get photoUrl => text().nullable()();
-  TextColumn get status =>
-      text().withDefault(const Constant('pending'))();
+  TextColumn get status => text().withDefault(const Constant('pending'))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   TextColumn get gender => text().nullable()();
   DateTimeColumn get dateOfBirth => dateTime().nullable()();
@@ -103,9 +102,7 @@ class SyncOutbox extends Table {
 }
 
 /// Local SQLite database for the treasurer app.
-@DriftDatabase(
-  tables: [Members, WelfarePayments, WelfareSettings, SyncOutbox],
-)
+@DriftDatabase(tables: [Members, WelfarePayments, WelfareSettings, SyncOutbox])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -116,49 +113,49 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            // Phase 1 databases are upgraded in place — no setup is lost.
-            await m.addColumn(members, members.memberCode);
-            await m.addColumn(members, members.groupName);
-            await m.addColumn(members, members.photoUrl);
-            await m.addColumn(members, members.status);
-            await m.addColumn(members, members.updatedAt);
-            await m.addColumn(welfarePayments, welfarePayments.month);
-            await m.addColumn(welfarePayments, welfarePayments.status);
-            await m.addColumn(welfarePayments, welfarePayments.recordedBy);
-            await m.addColumn(welfarePayments, welfarePayments.voidReason);
-            await m.addColumn(welfarePayments, welfarePayments.idempotencyKey);
-            await m.addColumn(welfarePayments, welfarePayments.createdAt);
-            await m.addColumn(welfarePayments, welfarePayments.updatedAt);
-            await m.addColumn(
-              welfareSettings,
-              welfareSettings.registrationLinkActive,
-            );
-          }
-          if (from < 3) {
-            await m.addColumn(welfarePayments, welfarePayments.note);
-          }
-          if (from < 4) {
-            await m.addColumn(members, members.gender);
-            await m.addColumn(members, members.dateOfBirth);
-            await m.addColumn(members, members.residentialAddress);
-            await m.addColumn(members, members.emergencyContactName);
-            await m.addColumn(members, members.emergencyContactPhone);
-            await m.addColumn(members, members.membershipStartDate);
-            await m.addColumn(members, members.occupation);
-            await m.addColumn(members, members.maritalStatus);
-            await m.addColumn(members, members.nextOfKinName);
-            await m.addColumn(members, members.nextOfKinPhone);
-            await m.addColumn(members, members.nationalId);
-            await m.addColumn(members, members.consentGiven);
-            await m.addColumn(members, members.consentAt);
-            await m.addColumn(members, members.membershipType);
-            await m.addColumn(members, members.treasurerNotes);
-          }
-        },
-      );
+    onCreate: (m) async => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        // Phase 1 databases are upgraded in place — no setup is lost.
+        await m.addColumn(members, members.memberCode);
+        await m.addColumn(members, members.groupName);
+        await m.addColumn(members, members.photoUrl);
+        await m.addColumn(members, members.status);
+        await m.addColumn(members, members.updatedAt);
+        await m.addColumn(welfarePayments, welfarePayments.month);
+        await m.addColumn(welfarePayments, welfarePayments.status);
+        await m.addColumn(welfarePayments, welfarePayments.recordedBy);
+        await m.addColumn(welfarePayments, welfarePayments.voidReason);
+        await m.addColumn(welfarePayments, welfarePayments.idempotencyKey);
+        await m.addColumn(welfarePayments, welfarePayments.createdAt);
+        await m.addColumn(welfarePayments, welfarePayments.updatedAt);
+        await m.addColumn(
+          welfareSettings,
+          welfareSettings.registrationLinkActive,
+        );
+      }
+      if (from < 3) {
+        await m.addColumn(welfarePayments, welfarePayments.note);
+      }
+      if (from < 4) {
+        await m.addColumn(members, members.gender);
+        await m.addColumn(members, members.dateOfBirth);
+        await m.addColumn(members, members.residentialAddress);
+        await m.addColumn(members, members.emergencyContactName);
+        await m.addColumn(members, members.emergencyContactPhone);
+        await m.addColumn(members, members.membershipStartDate);
+        await m.addColumn(members, members.occupation);
+        await m.addColumn(members, members.maritalStatus);
+        await m.addColumn(members, members.nextOfKinName);
+        await m.addColumn(members, members.nextOfKinPhone);
+        await m.addColumn(members, members.nationalId);
+        await m.addColumn(members, members.consentGiven);
+        await m.addColumn(members, members.consentAt);
+        await m.addColumn(members, members.membershipType);
+        await m.addColumn(members, members.treasurerNotes);
+      }
+    },
+  );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'gmpc_welfare');
@@ -170,8 +167,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// Returns the configuration for a year, or null if not yet set up.
   Future<WelfareSetting?> settingForYear(int year) {
-    return (select(welfareSettings)..where((row) => row.year.equals(year)))
-        .getSingleOrNull();
+    return (select(
+      welfareSettings,
+    )..where((row) => row.year.equals(year))).getSingleOrNull();
   }
 
   /// Inserts or replaces the configuration for a year and queues a push to
@@ -216,9 +214,9 @@ class AppDatabase extends _$AppDatabase {
 
   Stream<List<Member>> watchMembers() => select(members).watch();
 
-  Future<List<WelfarePayment>> paymentsForYear(int year) =>
-      (select(welfarePayments)..where((row) => row.welfareYear.equals(year)))
-          .get();
+  Future<List<WelfarePayment>> paymentsForYear(int year) => (select(
+    welfarePayments,
+  )..where((row) => row.welfareYear.equals(year))).get();
 
   Stream<List<WelfarePayment>> watchPaymentsForYear(int year) =>
       (select(welfarePayments)
@@ -230,12 +228,10 @@ class AppDatabase extends _$AppDatabase {
     String memberId,
     int year,
   ) =>
-      (select(welfarePayments)
-            ..where(
-              (row) =>
-                  row.memberId.equals(memberId) &
-                  row.welfareYear.equals(year),
-            ))
+      (select(welfarePayments)..where(
+            (row) =>
+                row.memberId.equals(memberId) & row.welfareYear.equals(year),
+          ))
           .get();
 
   /// Filters by full name, phone, GMPC member code or the "pending" status.
@@ -303,17 +299,17 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     final members = await allMembers();
     final phoneKey = normalizeGhanaPhone(phone);
-    final nameKey = (fullName ?? '')
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'\s+'), ' ');
+    final nameKey = (fullName ?? '').trim().toLowerCase().replaceAll(
+      RegExp(r'\s+'),
+      ' ',
+    );
     return members.where((member) {
       if (!member.isActive || member.id == excludeId) return false;
       final otherPhone = normalizeGhanaPhone(member.phone);
-      final otherName = member.fullName
-          .trim()
-          .toLowerCase()
-          .replaceAll(RegExp(r'\s+'), ' ');
+      final otherName = member.fullName.trim().toLowerCase().replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
       return (phoneKey.isNotEmpty && otherPhone == phoneKey) ||
           (nameKey.isNotEmpty && otherName == nameKey);
     }).toList();
@@ -381,13 +377,13 @@ class AppDatabase extends _$AppDatabase {
         'group_name': groupName,
         'email': email,
         'gender': gender,
-        'date_of_birth':
-            dateOfBirth == null ? null : dateOnlyIso(dateOfBirth),
+        'date_of_birth': dateOfBirth == null ? null : dateOnlyIso(dateOfBirth),
         'residential_address': residentialAddress,
         'emergency_contact_name': emergencyContactName,
         'emergency_contact_phone': emergencyContactPhone,
-        'membership_start_date':
-            membershipStartDate == null ? null : dateOnlyIso(membershipStartDate),
+        'membership_start_date': membershipStartDate == null
+            ? null
+            : dateOnlyIso(membershipStartDate),
         'occupation': occupation,
         'marital_status': maritalStatus,
         'next_of_kin_name': nextOfKinName,
@@ -418,6 +414,12 @@ class AppDatabase extends _$AppDatabase {
     String? recordedBy,
     String? note,
   }) async {
+    final member = await (select(
+      members,
+    )..where((row) => row.id.equals(memberId))).getSingleOrNull();
+    if (member == null || !member.isActive || member.status != 'active') {
+      throw StateError('Approve this member before recording payments.');
+    }
     final id = _uuid.v4();
     final now = DateTime.now();
     final payment = WelfarePaymentsCompanion.insert(
@@ -479,9 +481,9 @@ class AppDatabase extends _$AppDatabase {
     );
 
     await transaction(() async {
-      await (update(welfarePayments)
-            ..where((row) => row.id.equals(paymentId)))
-          .write(
+      await (update(
+        welfarePayments,
+      )..where((row) => row.id.equals(paymentId))).write(
         WelfarePaymentsCompanion(
           status: const Value('voided'),
           voidReason: Value(reason),
@@ -494,8 +496,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> markOutboxSynced(String outboxId) =>
-      (update(syncOutbox)..where((row) => row.id.equals(outboxId)))
-          .write(const SyncOutboxCompanion(synced: Value(true)));
+      (update(syncOutbox)..where((row) => row.id.equals(outboxId))).write(
+        const SyncOutboxCompanion(synced: Value(true)),
+      );
 
   /// Applies the server-assigned code and photo path after a successful push.
   Future<void> applySyncedMemberCode(
@@ -503,15 +506,14 @@ class AppDatabase extends _$AppDatabase {
     required String memberCode,
     String? photoUrl,
     String? status,
-  }) =>
-      (update(members)..where((row) => row.id.equals(id))).write(
-        MembersCompanion(
-          memberCode: Value(memberCode),
-          photoUrl: Value(photoUrl),
-          status: status == null ? const Value.absent() : Value(status),
-          updatedAt: Value(DateTime.now()),
-        ),
-      );
+  }) => (update(members)..where((row) => row.id.equals(id))).write(
+    MembersCompanion(
+      memberCode: Value(memberCode),
+      photoUrl: Value(photoUrl),
+      status: status == null ? const Value.absent() : Value(status),
+      updatedAt: Value(DateTime.now()),
+    ),
+  );
 
   /// Edits a member's details, approval state, code or archive flag and
   /// queues one update row for Supabase.
@@ -544,19 +546,21 @@ class AppDatabase extends _$AppDatabase {
     String? status,
     bool? isActive,
   }) async {
-    final current = await (select(members)..where((row) => row.id.equals(id)))
-        .getSingleOrNull();
+    final current = await (select(
+      members,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
     if (current == null) return;
 
     final nextName = fullName ?? current.fullName;
-    final nextPhone =
-        replaceDetails ? phone : (phone ?? current.phone);
-    final nextGroup =
-        replaceDetails ? groupName : (groupName ?? current.groupName);
+    final nextPhone = replaceDetails ? phone : (phone ?? current.phone);
+    final nextGroup = replaceDetails
+        ? groupName
+        : (groupName ?? current.groupName);
     final nextEmail = replaceDetails ? email : (email ?? current.email);
     final nextGender = replaceDetails ? gender : (gender ?? current.gender);
-    final nextDob =
-        replaceDetails ? dateOfBirth : (dateOfBirth ?? current.dateOfBirth);
+    final nextDob = replaceDetails
+        ? dateOfBirth
+        : (dateOfBirth ?? current.dateOfBirth);
     final nextAddress = replaceDetails
         ? residentialAddress
         : (residentialAddress ?? current.residentialAddress);
@@ -569,8 +573,9 @@ class AppDatabase extends _$AppDatabase {
     final nextStartDate = replaceDetails
         ? membershipStartDate
         : (membershipStartDate ?? current.membershipStartDate);
-    final nextOccupation =
-        replaceDetails ? occupation : (occupation ?? current.occupation);
+    final nextOccupation = replaceDetails
+        ? occupation
+        : (occupation ?? current.occupation);
     final nextMarital = replaceDetails
         ? maritalStatus
         : (maritalStatus ?? current.maritalStatus);
@@ -580,13 +585,14 @@ class AppDatabase extends _$AppDatabase {
     final nextNextOfKinPhone = replaceDetails
         ? nextOfKinPhone
         : (nextOfKinPhone ?? current.nextOfKinPhone);
-    final nextNationalId =
-        replaceDetails ? nationalId : (nationalId ?? current.nationalId);
+    final nextNationalId = replaceDetails
+        ? nationalId
+        : (nationalId ?? current.nationalId);
     final nextConsent = consentGiven ?? current.consentGiven;
     final nextConsentAt = nextConsent
         ? (consentGiven == true
-            ? (current.consentAt ?? DateTime.now())
-            : current.consentAt)
+              ? (current.consentAt ?? DateTime.now())
+              : current.consentAt)
         : null;
     final nextMembershipType = replaceDetails
         ? (membershipType ?? current.membershipType)
@@ -595,8 +601,9 @@ class AppDatabase extends _$AppDatabase {
         ? treasurerNotes
         : (treasurerNotes ?? current.treasurerNotes);
     final nextCode = memberCode ?? current.memberCode;
-    final nextPhoto =
-        replaceDetails ? photoPath : (photoPath ?? current.photoPath);
+    final nextPhoto = replaceDetails
+        ? photoPath
+        : (photoPath ?? current.photoPath);
     final nextStatus = status ?? current.status;
     final nextActive = isActive ?? current.isActive;
     final now = DateTime.now();
@@ -677,8 +684,9 @@ class AppDatabase extends _$AppDatabase {
       updateMember(id: id, isActive: !archived);
 
   Future<void> markPaymentSynced(String id) =>
-      (update(welfarePayments)..where((row) => row.id.equals(id)))
-          .write(const WelfarePaymentsCompanion(synced: Value(true)));
+      (update(welfarePayments)..where((row) => row.id.equals(id))).write(
+        const WelfarePaymentsCompanion(synced: Value(true)),
+      );
 
   // -------------------------------------------------------------------
   // Pull helpers used by SyncService

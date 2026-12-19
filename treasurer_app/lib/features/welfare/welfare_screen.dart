@@ -40,6 +40,7 @@ class _WelfareScreenState extends State<WelfareScreen> {
   List<WelfarePayment> _payments = const [];
   WelfareSetting? _setting;
   String? _selectedMemberId;
+  int _pendingHidden = 0;
   bool _busy = false;
   bool _smsEnabled = true;
 
@@ -83,13 +84,19 @@ class _WelfareScreenState extends State<WelfareScreen> {
       widget.database.settingForYear(widget.year),
     ]);
     if (!mounted) return;
+    final allMembers = results[0] as List<Member>;
     setState(() {
-      _members = (results[0] as List<Member>)
-          .where((member) => member.isActive)
-          .toList()
-        ..sort(
-          (a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
-        );
+      _pendingHidden = allMembers
+          .where((member) => member.isActive && member.status == 'pending')
+          .length;
+      _members =
+          allMembers
+              .where((member) => member.isActive && member.status == 'active')
+              .toList()
+            ..sort(
+              (a, b) =>
+                  a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
+            );
       _payments = results[1] as List<WelfarePayment>;
       _setting = results[2] as WelfareSetting?;
       if (_selectedMemberId != null &&
@@ -129,8 +136,7 @@ class _WelfareScreenState extends State<WelfareScreen> {
   bool get _isFutureYear => widget.year > _todayYear;
 
   bool _isFutureMonth(int month) =>
-      _isFutureYear ||
-      (widget.year == _todayYear && month > _todayMonth);
+      _isFutureYear || (widget.year == _todayYear && month > _todayMonth);
 
   int get _dueThrough {
     if (_isFutureYear) return 0;
@@ -145,11 +151,11 @@ class _WelfareScreenState extends State<WelfareScreen> {
       .length;
 
   WelfareActions get _actions => WelfareActions(
-        database: widget.database,
-        year: widget.year,
-        monthlyAmount: _monthlyAmount,
-        smsEnabled: _smsEnabled,
-      );
+    database: widget.database,
+    year: widget.year,
+    monthlyAmount: _monthlyAmount,
+    smsEnabled: _smsEnabled,
+  );
 
   void _selectMember(Member member) {
     setState(() => _selectedMemberId = member.id);
@@ -172,7 +178,14 @@ class _WelfareScreenState extends State<WelfareScreen> {
     }
     final member = _selectedMember;
     if (member == null) {
-      WelfareActions.message(context, 'Choose a member first.');
+      WelfareActions.message(context, 'Choose an approved member first.');
+      return;
+    }
+    if (!member.isActive || member.status != 'active') {
+      WelfareActions.message(
+        context,
+        'Approve ${member.fullName} before recording welfare payments.',
+      );
       return;
     }
     setState(() => _busy = true);
@@ -210,50 +223,56 @@ class _WelfareScreenState extends State<WelfareScreen> {
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _selectedBanner(selected),
-                const SizedBox(height: 12),
-                _monthGrid(selected),
-                const SizedBox(height: 8),
-                Text(
-                  _isFutureYear
-                      ? 'This year has not started yet.'
-                      : 'Tap an open month to record. Tap a green month to void. '
-                          'Locked months have not started yet.',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: GmpcColors.textSecondary,
+                children: [
+                  _selectedBanner(selected),
+                  if (_pendingHidden > 0) ...[
+                    const SizedBox(height: 12),
+                    _pendingNotice(),
+                  ],
+                  const SizedBox(height: 12),
+                  _monthGrid(selected),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isFutureYear
+                        ? 'This year has not started yet.'
+                        : 'Tap an open month to record. Tap a green month to void. '
+                              'Locked months have not started yet.',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: GmpcColors.textSecondary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Choose a member',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: GmpcColors.textPrimary,
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Choose a member',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: GmpcColors.textPrimary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _searchController,
-                  decoration: const InputDecoration(
-                    hintText: 'Search name, phone or GMPC code',
-                    prefixIcon: Icon(Icons.search_rounded),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _searchController,
+                    decoration: const InputDecoration(
+                      hintText: 'Search name, phone or GMPC code',
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                if (_members.isEmpty)
-                  _empty('No active members yet. Add a member first.')
-                else if (_filteredMembers.isEmpty)
-                  _empty('No member matches your search.')
-                else
-                  for (final member in _filteredMembers)
-                    _memberTile(member, selected?.id == member.id),
-              ],
+                  const SizedBox(height: 14),
+                  if (_members.isEmpty)
+                    _empty(
+                      'No approved members yet. Add or approve a member first.',
+                    )
+                  else if (_filteredMembers.isEmpty)
+                    _empty('No member matches your search.')
+                  else
+                    for (final member in _filteredMembers)
+                      _memberTile(member, selected?.id == member.id),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
         ),
       ),
     );
@@ -262,14 +281,45 @@ class _WelfareScreenState extends State<WelfareScreen> {
   Widget _header() {
     return GmpcPageHeader(
       title: 'Welfare',
-      subtitle: '$_dueThrough month${_dueThrough == 1 ? '' : 's'} due  •  '
+      subtitle:
+          '$_dueThrough month${_dueThrough == 1 ? '' : 's'} due  •  '
           '${formatMoney(_monthlyAmount, decimals: 0)} per month',
       actions: [
-        YearSwitcher(
-          year: widget.year,
-          onChanged: widget.onYearChange,
-        ),
+        YearSwitcher(year: widget.year, onChanged: widget.onYearChange),
       ],
+    );
+  }
+
+  Widget _pendingNotice() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: GmpcColors.warningSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: GmpcColors.warning.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.hourglass_top_rounded,
+            size: 20,
+            color: GmpcColors.warning,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$_pendingHidden pending registration'
+              '${_pendingHidden == 1 ? '' : 's'} hidden. '
+              'Approve in Members before recording payments.',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: GmpcColors.warning,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -284,18 +334,12 @@ class _WelfareScreenState extends State<WelfareScreen> {
         ),
         child: const Row(
           children: [
-            Icon(
-              Icons.person_search_rounded,
-              color: GmpcColors.textSecondary,
-            ),
+            Icon(Icons.person_search_rounded, color: GmpcColors.textSecondary),
             SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Choose a member below to record their payments.',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: GmpcColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 15, color: GmpcColors.textSecondary),
               ),
             ),
           ],
@@ -314,9 +358,7 @@ class _WelfareScreenState extends State<WelfareScreen> {
       decoration: BoxDecoration(
         color: GmpcColors.infoSurface,
         borderRadius: BorderRadius.circular(GmpcSizes.radius),
-        border: Border.all(
-          color: GmpcColors.primary.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: GmpcColors.primary.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [
@@ -348,18 +390,17 @@ class _WelfareScreenState extends State<WelfareScreen> {
               ],
             ),
           ),
-          if (unpaid.isNotEmpty &&
-              (selected.phone ?? '').trim().isNotEmpty)
+          if (unpaid.isNotEmpty && (selected.phone ?? '').trim().isNotEmpty)
             IconButton(
               tooltip: 'Send reminder',
               onPressed: _busy
                   ? null
                   : () => _actions.sendReminder(
-                        context,
-                        member: selected,
-                        payments: _paymentsFor(selected.id),
-                        dueThrough: _dueThrough,
-                      ),
+                      context,
+                      member: selected,
+                      payments: _paymentsFor(selected.id),
+                      dueThrough: _dueThrough,
+                    ),
               icon: const Icon(
                 Icons.notifications_active_rounded,
                 color: GmpcColors.primary,
@@ -392,8 +433,9 @@ class _WelfareScreenState extends State<WelfareScreen> {
     final paidPayments = memberPayments
         .where((item) => item.month == month && item.status == 'paid')
         .toList();
-    final anyPayments =
-        memberPayments.where((item) => item.month == month).toList();
+    final anyPayments = memberPayments
+        .where((item) => item.month == month)
+        .toList();
     final paid = paidPayments.isNotEmpty;
     final voided = !paid && anyPayments.isNotEmpty;
 
@@ -573,10 +615,7 @@ class _WelfareScreenState extends State<WelfareScreen> {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 15,
-          color: GmpcColors.textSecondary,
-        ),
+        style: const TextStyle(fontSize: 15, color: GmpcColors.textSecondary),
       ),
     );
   }

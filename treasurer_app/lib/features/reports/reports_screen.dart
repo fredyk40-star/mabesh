@@ -72,22 +72,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
     setState(() {
       _members = results[0] as List<Member>;
       _payments = results[1] as List<WelfarePayment>;
-      _monthlyAmount =
-          (results[2] as WelfareSetting?)?.monthlyAmount ?? 20;
+      _monthlyAmount = (results[2] as WelfareSetting?)?.monthlyAmount ?? 20;
       _loaded = true;
     });
   }
 
-  List<Member> get _activeMembers =>
-      _members.where((member) => member.isActive).toList();
+  List<Member> get _activeMembers => _members
+      .where((member) => member.isActive && member.status == 'active')
+      .toList();
 
   List<WelfarePayment> get _paidPayments =>
       _payments.where((payment) => payment.status == 'paid').toList();
 
-  double get _collected => _paidPayments.fold<double>(
-        0,
-        (sum, payment) => sum + payment.amount,
-      );
+  double get _collected =>
+      _paidPayments.fold<double>(0, (sum, payment) => sum + payment.amount);
 
   double get _target => _activeMembers.length * _monthlyAmount * 12;
 
@@ -157,8 +155,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
       year: _year,
     );
     if (member == null || !mounted) return;
-    final payments =
-        await widget.database.paymentsForMemberYear(member.id, _year);
+    final payments = await widget.database.paymentsForMemberYear(
+      member.id,
+      _year,
+    );
     if (!mounted) return;
     await _run(() async {
       final path = await ReportService.exportMemberStatementCsv(
@@ -355,10 +355,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               title: 'Reports',
               subtitle: 'Exports and summaries',
               actions: [
-                YearSwitcher(
-                  year: _year,
-                  onChanged: widget.onYearChange,
-                ),
+                YearSwitcher(year: _year, onChanged: widget.onYearChange),
               ],
             ),
             if (!_loaded)

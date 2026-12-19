@@ -11,6 +11,7 @@ import '../../core/widgets/duplicate_member_dialog.dart';
 import '../../core/widgets/group_selector.dart';
 import '../../core/widgets/member_details_fields.dart';
 import '../../data/local/app_database.dart';
+import 'member_approval.dart';
 import 'member_photo_service.dart';
 
 /// Treasurer screen to manage members: approve web registrations, edit
@@ -26,8 +27,10 @@ class MemberManagementScreen extends StatefulWidget {
 
 class _MemberManagementScreenState extends State<MemberManagementScreen> {
   List<Member> _members = const [];
+  final Set<String> _selectedIds = {};
   String _filter = 'pending';
   bool _changed = false;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -37,17 +40,85 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
 
   Future<void> _load() async {
     final members = await widget.database.allMembers();
-    members.sort((a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
+    members.sort(
+      (a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
+    );
     if (!mounted) return;
-    setState(() => _members = members);
+    setState(() {
+      _members = members;
+      final pendingIds = members
+          .where((m) => m.isActive && m.status == 'pending')
+          .map((m) => m.id)
+          .toSet();
+      _selectedIds.removeWhere((id) => !pendingIds.contains(id));
+    });
+  }
+
+  void _toggleSelected(String id) {
+    setState(() {
+      if (!_selectedIds.add(id)) _selectedIds.remove(id);
+    });
+  }
+
+  void _setAllSelected(List<Member> members, bool select) {
+    setState(() {
+      final ids = members.map((m) => m.id);
+      if (select) {
+        _selectedIds.addAll(ids);
+      } else {
+        _selectedIds.removeAll(ids);
+      }
+    });
+  }
+
+  Future<void> _approve(List<Member> members) async {
+    if (members.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final changed = await confirmAndApproveMembers(
+        context,
+        widget.database,
+        members,
+      );
+      if (changed && mounted) {
+        _changed = true;
+        setState(() => _selectedIds.removeAll(members.map((m) => m.id)));
+        await _load();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _reject(List<Member> members) async {
+    if (members.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final changed = await confirmAndRejectMembers(
+        context,
+        widget.database,
+        members,
+      );
+      if (changed && mounted) {
+        _changed = true;
+        setState(() => _selectedIds.removeAll(members.map((m) => m.id)));
+        await _load();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   List<Member> get _shown {
     switch (_filter) {
       case 'pending':
-        return _members.where((m) => m.isActive && m.status == 'pending').toList();
+        return _members
+            .where((m) => m.isActive && m.status == 'pending')
+            .toList();
       case 'active':
-        return _members.where((m) => m.isActive && m.status == 'active').toList();
+        return _members
+            .where((m) => m.isActive && m.status == 'active')
+            .toList();
       case 'archived':
         return _members.where((m) => !m.isActive).toList();
       default:
@@ -58,10 +129,8 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
   Future<void> _openEditor(Member member) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => MemberEditScreen(
-          database: widget.database,
-          member: member,
-        ),
+        builder: (_) =>
+            MemberEditScreen(database: widget.database, member: member),
       ),
     );
     if (saved == true) _changed = true;
@@ -74,6 +143,9 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
         .where((m) => m.isActive && m.status == 'pending')
         .length;
     final shown = _shown;
+    final selectedPending = _filter == 'pending'
+        ? shown.where((m) => _selectedIds.contains(m.id)).toList()
+        : const <Member>[];
 
     return PopScope(
       canPop: false,
@@ -82,10 +154,7 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
       },
       child: Scaffold(
         backgroundColor: GmpcColors.surface,
-        appBar: AppBar(
-          title: const Text('Manage Members'),
-          centerTitle: true,
-        ),
+        appBar: AppBar(title: const Text('Manage Members'), centerTitle: true),
         body: SafeArea(
           child: Column(
             children: [
@@ -95,13 +164,32 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _chip('pending', 'Pending${pendingCount > 0 ? ' ($pendingCount)' : ''}'),
+                    _chip(
+                      'pending',
+                      'Pending${pendingCount > 0 ? ' ($pendingCount)' : ''}',
+                    ),
                     _chip('active', 'Active'),
                     _chip('archived', 'Archived'),
                     _chip('all', 'All'),
                   ],
                 ),
               ),
+              if (_filter == 'pending' && shown.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: PendingBulkBar(
+                    total: shown.length,
+                    selectedCount: selectedPending.length,
+                    allSelected: selectedPending.length == shown.length,
+                    busy: _busy,
+                    onSelectAll: (value) => _setAllSelected(shown, value),
+                    onClear: () => setState(
+                      () => _selectedIds.removeAll(shown.map((m) => m.id)),
+                    ),
+                    onApprove: () => _approve(selectedPending),
+                    onReject: () => _reject(selectedPending),
+                  ),
+                ),
               Expanded(
                 child: shown.isEmpty
                     ? Center(
@@ -136,23 +224,28 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
     return ChoiceChip(
       label: Text(label),
       selected: selected,
-      onSelected: (_) => setState(() => _filter = value),
+      onSelected: (_) => setState(() {
+        _filter = value;
+        _selectedIds.clear();
+      }),
     );
   }
 
   Widget _tile(Member member) {
     final archived = !member.isActive;
-    final pending = member.status == 'pending';
+    final pending = member.isActive && member.status == 'pending';
+    final selectable = _filter == 'pending' && pending;
+    final selected = _selectedIds.contains(member.id);
     final badge = archived
         ? 'Archived'
         : pending
-            ? 'Pending approval'
-            : 'Active';
+        ? 'Pending approval'
+        : 'Active';
     final badgeColor = archived
         ? GmpcColors.textSecondary
         : pending
-            ? const Color(0xFFB45309)
-            : GmpcColors.success;
+        ? const Color(0xFFB45309)
+        : GmpcColors.success;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -160,7 +253,10 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
         color: GmpcColors.background,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GmpcSizes.radius),
-          side: const BorderSide(color: GmpcColors.border),
+          side: BorderSide(
+            color: selected ? GmpcColors.primary : GmpcColors.border,
+            width: selected ? 1.6 : 1,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -168,41 +264,79 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (selectable)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4, top: 2),
+                    child: SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: Checkbox(
+                        value: selected,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onChanged: (_) => _toggleSelected(member.id),
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        member.fullName,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${member.memberCode ?? 'No code yet'}  •  $badge',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: badgeColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (member.phone != null && member.phone!.isNotEmpty)
-                        Text(
-                          member.phone!,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: GmpcColors.textSecondary,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  member.fullName,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${member.memberCode ?? 'No code yet'}  •  $badge',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: badgeColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (member.phone != null &&
+                                    member.phone!.isNotEmpty)
+                                  Text(
+                                    member.phone!,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: GmpcColors.textSecondary,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Icon(
+                              Icons.edit_outlined,
+                              color: GmpcColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (pending) ...[
+                        const SizedBox(height: 10),
+                        PendingDecisionButtons(
+                          busy: _busy,
+                          onApprove: () => _approve([member]),
+                          onReject: () => _reject([member]),
                         ),
+                      ],
                     ],
                   ),
-                ),
-                const Icon(
-                  Icons.edit_outlined,
-                  color: GmpcColors.textSecondary,
                 ),
               ],
             ),
@@ -315,7 +449,11 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
     return text.isEmpty ? null : text;
   }
 
-  Future<void> _save({String? status, bool? archived, bool close = true}) async {
+  Future<void> _save({
+    String? status,
+    bool? archived,
+    bool close = true,
+  }) async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       _showMessage('Enter the member’s full name.');
@@ -394,10 +532,10 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
       final message = status == 'active'
           ? 'Member approved — now active.'
           : archived == true
-              ? 'Member archived.'
-              : archived == false
-                  ? 'Member restored.'
-                  : 'Member saved.';
+          ? 'Member archived.'
+          : archived == false
+          ? 'Member restored.'
+          : 'Member saved.';
       _showMessage(close ? message : 'Saved.');
       if (close) {
         Navigator.of(context).pop(true);
@@ -579,9 +717,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
                 SizedBox(
                   height: GmpcSizes.minTapHeight,
                   child: FilledButton.icon(
-                    onPressed: _busy
-                        ? null
-                        : () => _save(status: 'active'),
+                    onPressed: _busy ? null : () => _save(status: 'active'),
                     icon: const Icon(Icons.verified_outlined),
                     label: const Text('Approve Member'),
                   ),

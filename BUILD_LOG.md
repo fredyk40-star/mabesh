@@ -1006,3 +1006,55 @@ Treasurer Dashboard (Home tab), plus HomeShell tab wiring.
 | `flutter analyze` | PASS — No issues found |
 | `flutter test test/recent_payments_carousel_test.dart` | PASS — fits at 360 dp, auto-advances, pauses, swipes while paused |
 | `flutter build apk --debug --dart-define-from-file=.env` | PASS — `app-debug.apk` built and installed on `NW5QPQ196B083147` |
+
+---
+
+## 2026-12-19 — Pending member approvals on cards + bulk approve/reject + welfare lock
+
+### Folder/file tree created or modified
+```
+./treasurer_app/
+├── lib/
+│   ├── data/local/app_database.dart                 (modified: recordPayment rejects pending/archived members)
+│   └── features/
+│       ├── members/
+│       │   ├── member_approval.dart                 (new: approve/reject confirm dialogs + bulk bar + card buttons)
+│       │   ├── members_screen.dart                  (modified: Approve/Reject on pending cards, checkbox multi-select, bulk approve/reject, Pending chip workflow)
+│       │   ├── member_management_screen.dart        (modified: Approve/Reject on pending cards, checkbox multi-select, bulk approve/reject)
+│       │   └── member_profile_screen.dart           (modified: pending approve/reject actions, payment grid locked until approved, defensive guard)
+│       ├── welfare/
+│       │   ├── welfare_screen.dart                  (modified: only approved active members eligible; pending count notice; defensive guard)
+│       │   ├── welfare_actions.dart                 (modified: defensive pending/archived guard before recording)
+│       │   ├── member_picker_sheet.dart             (modified: only approved active members listed)
+│       │   └── arrears_screen.dart                  (modified: only approved active members listed)
+│       ├── dashboard/dashboard_screen.dart          (modified: targets/arrears use approved active members; pending count still counted)
+│       ├── reports/reports_screen.dart              (modified: reports use approved active members)
+│       └── more/more_screen.dart                    (modified: active count uses approved active members)
+└── test/
+    └── member_approval_test.dart                    (new: widget tests for pending action buttons and bulk bar)
+./BUILD_LOG.md                                       (updated)
+```
+
+### Packages changed
+| Package | Change |
+|---|---|
+| — | No new dependencies |
+
+### Summary
+- **Pending cards (Members + Manage Members):** pending registrations now show small **Approve** / **Reject** buttons directly on the card, so the treasurer does not have to open Edit first. Approve confirms then sets the member to active; Reject confirms then moves the record to Archived (never deleted, can be restored later).
+- **Bulk approve/reject:** the Pending filter shows checkboxes on each pending card, a **Select all** row with selected count, and bulk **Approve** / **Reject** actions. Actions confirm with the number of members, refresh the list, clear selection, and notify other tabs via `AppRefresh`.
+- **Welfare locked for pending members:** pending members are excluded from Welfare, the dashboard record-payment picker, arrears, dashboard/report totals, and member-profile unpaid calculations. The payment grid is visually locked on pending/archived profiles, the profile shows Approve/Reject instead of reminder actions, and welfare recording has defensive guards in the UI and in `AppDatabase.recordPayment`.
+- **Own ideas added:** pending cards show a "Payments locked until approved" note; Welfare shows a warning when pending registrations are hidden; profile shows a clear pending/archived message above the month grid; bulk actions report partial failures safely without losing progress.
+
+### Screens touched
+Members, Manage Members, Member Profile, Welfare, Dashboard record-payment picker, Arrears, Reports totals, More.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `dart format lib test` | PASS — formatted |
+| `flutter analyze` | PASS — No issues found |
+| `flutter test` | PASS — 4 tests passed (carousel + approval widgets) |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — `app-debug.apk` built |
+| `adb -s NW5QPQ196B083147 install -r app-debug.apk` | PASS — installed on device |
+| `adb shell monkey -p org.gmpc.gmpc_treasurer ...` | PASS — app launched on device |

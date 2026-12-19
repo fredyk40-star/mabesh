@@ -108,8 +108,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  List<Member> get _activeMembers =>
-      _members.where((member) => member.isActive).toList();
+  List<Member> get _activeMembers => _members
+      .where((member) => member.isActive && member.status == 'active')
+      .toList();
 
   List<WelfarePayment> get _paidPayments =>
       _payments.where((payment) => payment.status == 'paid').toList();
@@ -164,8 +165,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int get _membersInArrears =>
       _activeMembers.where((member) => _unpaidDueFor(member.id) > 0).length;
 
-  int get _pendingCount =>
-      _activeMembers.where((member) => member.status == 'pending').length;
+  int get _pendingCount => _members
+      .where((member) => member.isActive && member.status == 'pending')
+      .length;
 
   double get _collectedThisMonth {
     if (_year != _todayYear) return _collected;

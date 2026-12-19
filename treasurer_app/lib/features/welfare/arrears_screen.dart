@@ -56,11 +56,10 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
     if (!mounted) return;
     setState(() {
       _members = (results[0] as List<Member>)
-          .where((member) => member.isActive)
+          .where((member) => member.isActive && member.status == 'active')
           .toList();
       _payments = results[1] as List<WelfarePayment>;
-      _monthlyAmount =
-          (results[2] as WelfareSetting?)?.monthlyAmount ?? 20;
+      _monthlyAmount = (results[2] as WelfareSetting?)?.monthlyAmount ?? 20;
     });
   }
 
@@ -74,22 +73,24 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
       _payments.where((payment) => payment.memberId == memberId).toList();
 
   List<int> _unpaidFor(String memberId) => WelfareActions.unpaidDueMonths(
-        _paymentsFor(memberId),
-        month: _dueThrough,
-      );
+    _paymentsFor(memberId),
+    month: _dueThrough,
+  );
 
   List<Member> get _arrearsMembers {
     final list = _members.where((m) => _unpaidFor(m.id).isNotEmpty).toList()
-      ..sort((a, b) => _unpaidFor(b.id).length.compareTo(_unpaidFor(a.id).length));
+      ..sort(
+        (a, b) => _unpaidFor(b.id).length.compareTo(_unpaidFor(a.id).length),
+      );
     return list;
   }
 
   WelfareActions get _actions => WelfareActions(
-        database: widget.database,
-        year: widget.year,
-        monthlyAmount: _monthlyAmount,
-        smsEnabled: _smsEnabled,
-      );
+    database: widget.database,
+    year: widget.year,
+    monthlyAmount: _monthlyAmount,
+    smsEnabled: _smsEnabled,
+  );
 
   Future<void> _openProfile(Member member) async {
     await Navigator.of(context).push(
@@ -125,10 +126,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
     final shown = _arrearsMembers;
     return Scaffold(
       backgroundColor: GmpcColors.surface,
-      appBar: AppBar(
-        title: const Text('Needs follow-up'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Needs follow-up'), centerTitle: true),
       body: SafeArea(
         child: shown.isEmpty
             ? const Center(

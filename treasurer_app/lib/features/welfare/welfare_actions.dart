@@ -13,8 +13,18 @@ import '../../data/services/live_date_service.dart';
 import '../../data/services/messaging_service.dart';
 
 const monthLabels = <String>[
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 /// Shared payment flows: record a month, void a month, send a receipt or a
@@ -64,6 +74,15 @@ class WelfareActions {
     required int month,
     required WelfarePayment? payment,
   }) async {
+    if (!member.isActive || member.status != 'active') {
+      message(
+        context,
+        member.isActive
+            ? 'Approve ${member.fullName} in Members before recording payments.'
+            : '${member.fullName} is archived. Restore them before recording payments.',
+      );
+      return false;
+    }
     if (payment != null && payment.status == 'paid') {
       final reason = await showDialog<String>(
         context: context,
@@ -76,7 +95,9 @@ class WelfareActions {
           reason: reason,
           idempotencyKey: _uuid.v4(),
         );
-        if (context.mounted) message(context, 'Payment voided and queued for sync.');
+        if (context.mounted) {
+          message(context, 'Payment voided and queued for sync.');
+        }
         return true;
       } catch (_) {
         if (context.mounted) {
@@ -212,7 +233,10 @@ class WelfareActions {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Send reminder', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Send reminder',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -349,7 +373,9 @@ class WelfareActions {
                       memberName: member.fullName,
                       memberCode: member.memberCode ?? 'Pending ID',
                       year: year,
-                      unpaidMonths: [for (final m in unpaid) monthLabels[m - 1]],
+                      unpaidMonths: [
+                        for (final m in unpaid) monthLabels[m - 1],
+                      ],
                       totalDue: due,
                     );
                     return Container(
@@ -397,7 +423,10 @@ class WelfareActions {
                                   body: text,
                                 );
                                 if (!ok && sheetContext.mounted) {
-                                  message(sheetContext, 'Could not open the SMS app.');
+                                  message(
+                                    sheetContext,
+                                    'Could not open the SMS app.',
+                                  );
                                 }
                               },
                               icon: const Icon(
@@ -414,7 +443,10 @@ class WelfareActions {
                                   body: text,
                                 );
                                 if (!ok && sheetContext.mounted) {
-                                  message(sheetContext, 'Could not open WhatsApp.');
+                                  message(
+                                    sheetContext,
+                                    'Could not open WhatsApp.',
+                                  );
                                 }
                               },
                               icon: const Icon(
@@ -683,8 +715,9 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
   Future<void> _saveImage() async {
     setState(() => _saving = true);
     try {
-      final boundary = _boundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final boundary =
+          _boundaryKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       if (boundary == null) return;
       final image = await boundary.toImage(pixelRatio: 3);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -692,13 +725,18 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
       final base = await getApplicationDocumentsDirectory();
       final dir = Directory('${base.path}${Platform.pathSeparator}receipts');
       if (!await dir.exists()) await dir.create(recursive: true);
-      final code = (widget.member.memberCode ?? 'pending')
-          .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      final code = (widget.member.memberCode ?? 'pending').replaceAll(
+        RegExp(r'[^A-Za-z0-9]+'),
+        '_',
+      );
       final file = File(
         '${dir.path}${Platform.pathSeparator}'
         'receipt_${code}_${monthLabels[widget.month - 1]}_${widget.year}.png',
       );
-      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final bytes = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
       await file.writeAsBytes(bytes);
       if (mounted) {
         WelfareActions.message(
@@ -741,7 +779,10 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                 ),
                 const Text(
                   'Welfare receipt',
-                  style: TextStyle(fontSize: 12, color: GmpcColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: GmpcColors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -766,10 +807,7 @@ class _ReceiptDialogState extends State<ReceiptDialog> {
                     'Note: ${widget.note}',
                     style: const TextStyle(fontSize: 15),
                   ),
-                Text(
-                  'Date: $date',
-                  style: const TextStyle(fontSize: 15),
-                ),
+                Text('Date: $date', style: const TextStyle(fontSize: 15)),
               ],
             ),
           ),

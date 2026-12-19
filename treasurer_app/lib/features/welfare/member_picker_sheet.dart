@@ -26,8 +26,9 @@ class MemberPickerSheet extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: GmpcColors.background,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(GmpcSizes.radiusHeader)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(GmpcSizes.radiusHeader),
+        ),
       ),
       builder: (_) => MemberPickerSheet(database: database, year: year),
     );
@@ -62,13 +63,14 @@ class _MemberPickerSheetState extends State<MemberPickerSheet> {
     ]);
     if (!mounted) return;
     setState(() {
-      _members = (results[0] as List<Member>)
-          .where((member) => member.isActive)
-          .toList()
-        ..sort(
-          (a, b) =>
-              a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
-        );
+      _members =
+          (results[0] as List<Member>)
+              .where((member) => member.isActive && member.status == 'active')
+              .toList()
+            ..sort(
+              (a, b) =>
+                  a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
+            );
       _payments = results[1] as List<WelfarePayment>;
     });
   }
@@ -123,7 +125,7 @@ class _MemberPickerSheetState extends State<MemberPickerSheet> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Choose a member for ${widget.year}',
+                    'Choose an approved member for ${widget.year}',
                     style: GmpcText.caption,
                   ),
                   const SizedBox(height: 12),
@@ -142,7 +144,7 @@ class _MemberPickerSheetState extends State<MemberPickerSheet> {
                   ? Center(
                       child: Text(
                         _members.isEmpty
-                            ? 'No active members yet.'
+                            ? 'No approved members yet.'
                             : 'No member matches your search.',
                         style: const TextStyle(
                           fontSize: 15,
@@ -153,8 +155,7 @@ class _MemberPickerSheetState extends State<MemberPickerSheet> {
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                       itemCount: shown.length,
-                      itemBuilder: (context, index) =>
-                          _tile(shown[index]),
+                      itemBuilder: (context, index) => _tile(shown[index]),
                     ),
             ),
           ],
