@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { SignOutButton } from "@/components/SignOutButton";
+import { hasProfileFields } from "@/lib/supabase/capabilities";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentRole } from "@/lib/supabase/roles";
 
@@ -12,8 +13,13 @@ export const instant = false;
 
 export default async function VolunteerPage() {
   let role: Awaited<ReturnType<typeof getCurrentRole>> = null;
+  let extendedReady = false;
   try {
-    role = await getCurrentRole(await createClient());
+    const supabase = await createClient();
+    role = await getCurrentRole(supabase);
+    if (role === "volunteer") {
+      extendedReady = await hasProfileFields(supabase);
+    }
   } catch {
     role = null;
   }
@@ -39,7 +45,7 @@ export default async function VolunteerPage() {
       </p>
 
       <div className="mt-5">
-        <RegistrationForm mode="volunteer" />
+        <RegistrationForm mode="volunteer" extendedReady={extendedReady} />
       </div>
 
       <Link href="/" className="gmpc-muted mt-6 block text-base">

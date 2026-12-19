@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Logo } from "@/components/Logo";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { SharePanel } from "@/components/SharePanel";
+import { hasProfileFields } from "@/lib/supabase/capabilities";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
@@ -17,14 +18,19 @@ export default async function RegisterPage() {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   );
   let open = false;
+  let extendedReady = false;
   if (configured) {
     try {
       const supabase = await createClient();
-      const { data } = await supabase
-        .from("gmpc_registration_status")
-        .select("registration_link_active")
-        .maybeSingle();
-      open = data?.registration_link_active === true;
+      const [statusResult, profileFieldsReady] = await Promise.all([
+        supabase
+          .from("gmpc_registration_status")
+          .select("registration_link_active")
+          .maybeSingle(),
+        hasProfileFields(supabase),
+      ]);
+      open = statusResult.data?.registration_link_active === true;
+      extendedReady = profileFieldsReady;
     } catch {
       open = false;
     }
@@ -50,7 +56,7 @@ export default async function RegisterPage() {
           </div>
         ) : open ? (
           <>
-            <RegistrationForm mode="public" />
+            <RegistrationForm mode="public" extendedReady={extendedReady} />
             <SharePanel />
           </>
         ) : (

@@ -4,6 +4,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/utils/member_validation.dart';
+
 part 'app_database.g.dart';
 
 /// Member records cached locally for offline-first access.
@@ -23,6 +25,22 @@ class Members extends Table {
   TextColumn get status =>
       text().withDefault(const Constant('pending'))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  TextColumn get gender => text().nullable()();
+  DateTimeColumn get dateOfBirth => dateTime().nullable()();
+  TextColumn get residentialAddress => text().nullable()();
+  TextColumn get emergencyContactName => text().nullable()();
+  TextColumn get emergencyContactPhone => text().nullable()();
+  DateTimeColumn get membershipStartDate => dateTime().nullable()();
+  TextColumn get occupation => text().nullable()();
+  TextColumn get maritalStatus => text().nullable()();
+  TextColumn get nextOfKinName => text().nullable()();
+  TextColumn get nextOfKinPhone => text().nullable()();
+  TextColumn get nationalId => text().nullable()();
+  BoolColumn get consentGiven => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get consentAt => dateTime().nullable()();
+  TextColumn get membershipType =>
+      text().withDefault(const Constant('member'))();
+  TextColumn get treasurerNotes => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().nullable()();
 
@@ -94,7 +112,7 @@ class AppDatabase extends _$AppDatabase {
   static final _uuid = const Uuid();
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +139,23 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.addColumn(welfarePayments, welfarePayments.note);
+          }
+          if (from < 4) {
+            await m.addColumn(members, members.gender);
+            await m.addColumn(members, members.dateOfBirth);
+            await m.addColumn(members, members.residentialAddress);
+            await m.addColumn(members, members.emergencyContactName);
+            await m.addColumn(members, members.emergencyContactPhone);
+            await m.addColumn(members, members.membershipStartDate);
+            await m.addColumn(members, members.occupation);
+            await m.addColumn(members, members.maritalStatus);
+            await m.addColumn(members, members.nextOfKinName);
+            await m.addColumn(members, members.nextOfKinPhone);
+            await m.addColumn(members, members.nationalId);
+            await m.addColumn(members, members.consentGiven);
+            await m.addColumn(members, members.consentAt);
+            await m.addColumn(members, members.membershipType);
+            await m.addColumn(members, members.treasurerNotes);
           }
         },
       );
@@ -259,20 +294,77 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Active members matching the same phone (canonical Ghana format) or the
+  /// same full name (case/whitespace-insensitive). Used for duplicate warnings.
+  Future<List<Member>> findDuplicateMembers({
+    String? fullName,
+    String? phone,
+    String? excludeId,
+  }) async {
+    final members = await allMembers();
+    final phoneKey = normalizeGhanaPhone(phone);
+    final nameKey = (fullName ?? '')
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), ' ');
+    return members.where((member) {
+      if (!member.isActive || member.id == excludeId) return false;
+      final otherPhone = normalizeGhanaPhone(member.phone);
+      final otherName = member.fullName
+          .trim()
+          .toLowerCase()
+          .replaceAll(RegExp(r'\s+'), ' ');
+      return (phoneKey.isNotEmpty && otherPhone == phoneKey) ||
+          (nameKey.isNotEmpty && otherName == nameKey);
+    }).toList();
+  }
+
   /// Saves a new member and its outbox entry in a single Drift transaction.
   Future<void> saveMember({
     required String id,
     required String fullName,
     String? phone,
     String? groupName,
+    String? email,
+    String? gender,
+    DateTime? dateOfBirth,
+    String? residentialAddress,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    DateTime? membershipStartDate,
+    String? occupation,
+    String? maritalStatus,
+    String? nextOfKinName,
+    String? nextOfKinPhone,
+    String? nationalId,
+    bool consentGiven = false,
+    String membershipType = 'member',
+    String? treasurerNotes,
     String? photoPath,
     required DateTime createdAt,
   }) async {
+    final consentAt = consentGiven ? createdAt : null;
     final member = MembersCompanion.insert(
       id: id,
       fullName: fullName,
       phone: Value(phone),
       groupName: Value(groupName),
+      email: Value(email),
+      gender: Value(gender),
+      dateOfBirth: Value(dateOfBirth),
+      residentialAddress: Value(residentialAddress),
+      emergencyContactName: Value(emergencyContactName),
+      emergencyContactPhone: Value(emergencyContactPhone),
+      membershipStartDate: Value(membershipStartDate),
+      occupation: Value(occupation),
+      maritalStatus: Value(maritalStatus),
+      nextOfKinName: Value(nextOfKinName),
+      nextOfKinPhone: Value(nextOfKinPhone),
+      nationalId: Value(nationalId),
+      consentGiven: Value(consentGiven),
+      consentAt: Value(consentAt),
+      membershipType: Value(membershipType),
+      treasurerNotes: Value(treasurerNotes),
       photoPath: Value(photoPath),
       status: const Value('pending'),
       createdAt: createdAt,
@@ -287,6 +379,24 @@ class AppDatabase extends _$AppDatabase {
         'full_name': fullName,
         'phone': phone,
         'group_name': groupName,
+        'email': email,
+        'gender': gender,
+        'date_of_birth':
+            dateOfBirth == null ? null : dateOnlyIso(dateOfBirth),
+        'residential_address': residentialAddress,
+        'emergency_contact_name': emergencyContactName,
+        'emergency_contact_phone': emergencyContactPhone,
+        'membership_start_date':
+            membershipStartDate == null ? null : dateOnlyIso(membershipStartDate),
+        'occupation': occupation,
+        'marital_status': maritalStatus,
+        'next_of_kin_name': nextOfKinName,
+        'next_of_kin_phone': nextOfKinPhone,
+        'national_id': nationalId,
+        'consent_given': consentGiven,
+        'consent_at': consentAt?.toIso8601String(),
+        'membership_type': membershipType,
+        'treasurer_notes': treasurerNotes,
         'status': 'pending',
         'local_photo_path': photoPath,
       },
@@ -405,11 +515,30 @@ class AppDatabase extends _$AppDatabase {
 
   /// Edits a member's details, approval state, code or archive flag and
   /// queues one update row for Supabase.
+  ///
+  /// Pass [replaceDetails] = true when saving the full edit form so cleared
+  /// optional fields are set to null instead of keeping the old value.
   Future<void> updateMember({
     required String id,
     String? fullName,
     String? phone,
     String? groupName,
+    String? email,
+    String? gender,
+    DateTime? dateOfBirth,
+    String? residentialAddress,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    DateTime? membershipStartDate,
+    String? occupation,
+    String? maritalStatus,
+    String? nextOfKinName,
+    String? nextOfKinPhone,
+    String? nationalId,
+    bool? consentGiven,
+    String? membershipType,
+    String? treasurerNotes,
+    bool replaceDetails = false,
     String? memberCode,
     String? photoPath,
     String? status,
@@ -420,10 +549,54 @@ class AppDatabase extends _$AppDatabase {
     if (current == null) return;
 
     final nextName = fullName ?? current.fullName;
-    final nextPhone = phone ?? current.phone;
-    final nextGroup = groupName ?? current.groupName;
+    final nextPhone =
+        replaceDetails ? phone : (phone ?? current.phone);
+    final nextGroup =
+        replaceDetails ? groupName : (groupName ?? current.groupName);
+    final nextEmail = replaceDetails ? email : (email ?? current.email);
+    final nextGender = replaceDetails ? gender : (gender ?? current.gender);
+    final nextDob =
+        replaceDetails ? dateOfBirth : (dateOfBirth ?? current.dateOfBirth);
+    final nextAddress = replaceDetails
+        ? residentialAddress
+        : (residentialAddress ?? current.residentialAddress);
+    final nextEmergencyName = replaceDetails
+        ? emergencyContactName
+        : (emergencyContactName ?? current.emergencyContactName);
+    final nextEmergencyPhone = replaceDetails
+        ? emergencyContactPhone
+        : (emergencyContactPhone ?? current.emergencyContactPhone);
+    final nextStartDate = replaceDetails
+        ? membershipStartDate
+        : (membershipStartDate ?? current.membershipStartDate);
+    final nextOccupation =
+        replaceDetails ? occupation : (occupation ?? current.occupation);
+    final nextMarital = replaceDetails
+        ? maritalStatus
+        : (maritalStatus ?? current.maritalStatus);
+    final nextNextOfKinName = replaceDetails
+        ? nextOfKinName
+        : (nextOfKinName ?? current.nextOfKinName);
+    final nextNextOfKinPhone = replaceDetails
+        ? nextOfKinPhone
+        : (nextOfKinPhone ?? current.nextOfKinPhone);
+    final nextNationalId =
+        replaceDetails ? nationalId : (nationalId ?? current.nationalId);
+    final nextConsent = consentGiven ?? current.consentGiven;
+    final nextConsentAt = nextConsent
+        ? (consentGiven == true
+            ? (current.consentAt ?? DateTime.now())
+            : current.consentAt)
+        : null;
+    final nextMembershipType = replaceDetails
+        ? (membershipType ?? current.membershipType)
+        : (membershipType ?? current.membershipType);
+    final nextNotes = replaceDetails
+        ? treasurerNotes
+        : (treasurerNotes ?? current.treasurerNotes);
     final nextCode = memberCode ?? current.memberCode;
-    final nextPhoto = photoPath ?? current.photoPath;
+    final nextPhoto =
+        replaceDetails ? photoPath : (photoPath ?? current.photoPath);
     final nextStatus = status ?? current.status;
     final nextActive = isActive ?? current.isActive;
     final now = DateTime.now();
@@ -438,6 +611,24 @@ class AppDatabase extends _$AppDatabase {
         'member_code': nextCode,
         'phone': nextPhone,
         'group_name': nextGroup,
+        'email': nextEmail,
+        'gender': nextGender,
+        'date_of_birth': nextDob == null ? null : dateOnlyIso(nextDob),
+        'residential_address': nextAddress,
+        'emergency_contact_name': nextEmergencyName,
+        'emergency_contact_phone': nextEmergencyPhone,
+        'membership_start_date': nextStartDate == null
+            ? null
+            : dateOnlyIso(nextStartDate),
+        'occupation': nextOccupation,
+        'marital_status': nextMarital,
+        'next_of_kin_name': nextNextOfKinName,
+        'next_of_kin_phone': nextNextOfKinPhone,
+        'national_id': nextNationalId,
+        'consent_given': nextConsent,
+        'consent_at': nextConsentAt?.toIso8601String(),
+        'membership_type': nextMembershipType,
+        'treasurer_notes': nextNotes,
         'status': nextStatus,
         'is_active': nextActive,
         'local_photo_path': nextPhoto,
@@ -450,6 +641,22 @@ class AppDatabase extends _$AppDatabase {
           fullName: Value(nextName),
           phone: Value(nextPhone),
           groupName: Value(nextGroup),
+          email: Value(nextEmail),
+          gender: Value(nextGender),
+          dateOfBirth: Value(nextDob),
+          residentialAddress: Value(nextAddress),
+          emergencyContactName: Value(nextEmergencyName),
+          emergencyContactPhone: Value(nextEmergencyPhone),
+          membershipStartDate: Value(nextStartDate),
+          occupation: Value(nextOccupation),
+          maritalStatus: Value(nextMarital),
+          nextOfKinName: Value(nextNextOfKinName),
+          nextOfKinPhone: Value(nextNextOfKinPhone),
+          nationalId: Value(nextNationalId),
+          consentGiven: Value(nextConsent),
+          consentAt: Value(nextConsentAt),
+          membershipType: Value(nextMembershipType),
+          treasurerNotes: Value(nextNotes),
           memberCode: Value(nextCode),
           photoPath: Value(nextPhoto),
           status: Value(nextStatus),
@@ -483,6 +690,22 @@ class AppDatabase extends _$AppDatabase {
     String? memberCode,
     String? phone,
     String? groupName,
+    String? email,
+    String? gender,
+    DateTime? dateOfBirth,
+    String? residentialAddress,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    DateTime? membershipStartDate,
+    String? occupation,
+    String? maritalStatus,
+    String? nextOfKinName,
+    String? nextOfKinPhone,
+    String? nationalId,
+    bool consentGiven = false,
+    DateTime? consentAt,
+    String membershipType = 'member',
+    String? treasurerNotes,
     String? photoUrl,
     String? status,
     bool isActive = true,
@@ -495,6 +718,22 @@ class AppDatabase extends _$AppDatabase {
         fullName: fullName,
         phone: Value(phone),
         groupName: Value(groupName),
+        email: Value(email),
+        gender: Value(gender),
+        dateOfBirth: Value(dateOfBirth),
+        residentialAddress: Value(residentialAddress),
+        emergencyContactName: Value(emergencyContactName),
+        emergencyContactPhone: Value(emergencyContactPhone),
+        membershipStartDate: Value(membershipStartDate),
+        occupation: Value(occupation),
+        maritalStatus: Value(maritalStatus),
+        nextOfKinName: Value(nextOfKinName),
+        nextOfKinPhone: Value(nextOfKinPhone),
+        nationalId: Value(nationalId),
+        consentGiven: Value(consentGiven),
+        consentAt: Value(consentAt),
+        membershipType: Value(membershipType),
+        treasurerNotes: Value(treasurerNotes),
         photoUrl: Value(photoUrl),
         status: Value(status ?? 'active'),
         isActive: Value(isActive),

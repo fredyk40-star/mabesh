@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/state/app_refresh.dart';
 import '../../core/theme/gmpc_theme.dart';
+import '../../core/utils/member_validation.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/member_avatar.dart';
 import '../../data/local/app_database.dart';
@@ -206,7 +207,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       _actionRow(member),
                       const SizedBox(height: 16),
                       _statsRow(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 22),
+                      _sectionTitle('Profile details'),
+                      const SizedBox(height: 10),
+                      _detailsCard(member),
+                      const SizedBox(height: 22),
                       _sectionTitle('Welfare ${widget.year} payments'),
                       const SizedBox(height: 10),
                       _monthGrid(),
@@ -499,6 +504,123 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         fontWeight: FontWeight.w700,
         color: GmpcColors.textPrimary,
       ),
+    );
+  }
+
+  String _joined(List<String?> values) => values
+      .whereType<String>()
+      .map((value) => value.trim())
+      .where((value) => value.isNotEmpty)
+      .join('  •  ');
+
+  Widget _detailsCard(Member member) {
+    final rows = <Widget>[];
+
+    void add(IconData icon, String label, String? value) {
+      final text = (value ?? '').trim();
+      if (text.isEmpty) return;
+      if (rows.isNotEmpty) rows.add(const Divider(height: 18));
+      rows.add(_detailRow(icon, label, text));
+    }
+
+    add(Icons.email_outlined, 'Email', member.email);
+    add(Icons.wc_outlined, 'Gender', member.gender);
+    final dob = member.dateOfBirth;
+    if (dob != null) {
+      add(
+        Icons.cake_outlined,
+        'Date of birth',
+        '${formatMemberDate(dob)}  •  ${ageFromDate(dob)} years',
+      );
+    }
+    add(
+      Icons.home_outlined,
+      'Residential address',
+      member.residentialAddress,
+    );
+    add(
+      Icons.contact_emergency_outlined,
+      'Emergency contact',
+      _joined([member.emergencyContactName, member.emergencyContactPhone]),
+    );
+    final start = member.membershipStartDate;
+    if (start != null) {
+      add(
+        Icons.event_available_outlined,
+        'Membership start date',
+        formatMemberDate(start),
+      );
+    }
+    add(Icons.work_outline, 'Occupation', member.occupation);
+    add(Icons.favorite_border, 'Marital status', member.maritalStatus);
+    add(
+      Icons.family_restroom_outlined,
+      'Next-of-kin',
+      _joined([member.nextOfKinName, member.nextOfKinPhone]),
+    );
+    add(Icons.badge_outlined, 'National ID', member.nationalId);
+    add(
+      Icons.card_membership_outlined,
+      'Membership type',
+      membershipTypeLabel(member.membershipType),
+    );
+    final consentAt = member.consentAt;
+    add(
+      Icons.verified_user_outlined,
+      'Consent to photo, phone and welfare records',
+      member.consentGiven
+          ? (consentAt == null
+              ? 'Given'
+              : 'Given on ${formatMemberDate(consentAt)}')
+          : 'Not recorded',
+    );
+    add(Icons.lock_outline, 'Treasurer notes', member.treasurerNotes);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: GmpcColors.background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: GmpcColors.border),
+      ),
+      child: Column(children: rows),
+    );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 20, color: GmpcColors.primary),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: GmpcColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: GmpcColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

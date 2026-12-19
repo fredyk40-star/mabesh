@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/member_groups.dart';
+import '../../core/models/member_details.dart';
 import '../../core/theme/gmpc_theme.dart';
+import '../../core/utils/member_validation.dart';
+import '../../core/widgets/duplicate_member_dialog.dart';
 import '../../core/widgets/group_selector.dart';
+import '../../core/widgets/member_details_fields.dart';
 import '../../data/local/app_database.dart';
 import 'member_photo_service.dart';
 
@@ -233,6 +237,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
   final _photoService = MemberPhotoService();
 
   late Member _member;
+  late MemberDetails _details;
   String _selectedGroup = '';
   String? _photoPath;
   bool _busy = false;
@@ -241,6 +246,23 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
   void initState() {
     super.initState();
     _member = widget.member;
+    _details = MemberDetails(
+      email: _member.email,
+      gender: _member.gender,
+      dateOfBirth: _member.dateOfBirth,
+      residentialAddress: _member.residentialAddress,
+      emergencyContactName: _member.emergencyContactName,
+      emergencyContactPhone: _member.emergencyContactPhone,
+      membershipStartDate: _member.membershipStartDate,
+      occupation: _member.occupation,
+      maritalStatus: _member.maritalStatus,
+      nextOfKinName: _member.nextOfKinName,
+      nextOfKinPhone: _member.nextOfKinPhone,
+      nationalId: _member.nationalId,
+      consentGiven: _member.consentGiven,
+      membershipType: _member.membershipType,
+      treasurerNotes: _member.treasurerNotes,
+    );
     _nameController = TextEditingController(text: _member.fullName);
     _phoneController = TextEditingController(text: _member.phone ?? '');
     _customGroupController = TextEditingController();
@@ -299,6 +321,13 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
       _showMessage('Enter the member’s full name.');
       return;
     }
+    final phoneError = validateGhanaPhone(_phoneController.text);
+    if (phoneError != null) {
+      _showMessage(phoneError);
+      return;
+    }
+    final rawPhone = _phoneController.text.trim();
+    final phone = rawPhone.isEmpty ? null : normalizeGhanaPhone(rawPhone);
     final typedCode = _clean(_codeController.text);
     if (typedCode != null && !RegExp(r'^GMPC-\d{4,}$').hasMatch(typedCode)) {
       _showMessage('Code format must look like GMPC-0001.');
@@ -315,21 +344,61 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
     } else if (_selectedGroup.isNotEmpty) {
       groupName = _selectedGroup;
     }
+    final detailsError = validateMemberDetails(_details);
+    if (detailsError != null) {
+      _showMessage(detailsError);
+      return;
+    }
 
     setState(() => _busy = true);
     try {
+      if (status == null && archived == null) {
+        final duplicates = await widget.database.findDuplicateMembers(
+          fullName: name,
+          phone: phone,
+          excludeId: _member.id,
+        );
+        if (duplicates.isNotEmpty) {
+          if (!mounted) return;
+          final proceed = await confirmDuplicateMember(context, duplicates);
+          if (!proceed) return;
+        }
+      }
       await widget.database.updateMember(
         id: _member.id,
         fullName: name,
-        phone: _clean(_phoneController.text),
+        phone: phone,
         groupName: groupName,
+        email: _details.email,
+        gender: _details.gender,
+        dateOfBirth: _details.dateOfBirth,
+        residentialAddress: _details.residentialAddress,
+        emergencyContactName: _details.emergencyContactName,
+        emergencyContactPhone: _details.emergencyContactPhone,
+        membershipStartDate: _details.membershipStartDate,
+        occupation: _details.occupation,
+        maritalStatus: _details.maritalStatus,
+        nextOfKinName: _details.nextOfKinName,
+        nextOfKinPhone: _details.nextOfKinPhone,
+        nationalId: _details.nationalId,
+        consentGiven: _details.consentGiven,
+        membershipType: _details.membershipType,
+        treasurerNotes: _details.treasurerNotes,
+        replaceDetails: true,
         memberCode: typedCode,
         photoPath: _photoPath,
         status: status,
         isActive: archived == null ? null : !archived,
       );
       if (!mounted) return;
-      _showMessage(close ? 'Member saved.' : 'Saved.');
+      final message = status == 'active'
+          ? 'Member approved — now active.'
+          : archived == true
+              ? 'Member archived.'
+              : archived == false
+                  ? 'Member restored.'
+                  : 'Member saved.';
+      _showMessage(close ? message : 'Saved.');
       if (close) {
         Navigator.of(context).pop(true);
       } else {
@@ -479,6 +548,12 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
                 selected: _selectedGroup,
                 customController: _customGroupController,
                 onChanged: (value) => setState(() => _selectedGroup = value),
+              ),
+              const SizedBox(height: GmpcSizes.gap),
+              MemberDetailsFields(
+                initial: _details,
+                onChanged: (value) => _details = value,
+                showTreasurerNotes: true,
               ),
               const SizedBox(height: GmpcSizes.gap),
               TextField(

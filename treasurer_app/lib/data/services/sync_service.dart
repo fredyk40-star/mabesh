@@ -110,6 +110,29 @@ class SyncService {
       'group_name': payload['group_name'],
       'status': payload['status'] ?? 'pending',
     };
+    const detailKeys = [
+      'email',
+      'gender',
+      'date_of_birth',
+      'residential_address',
+      'emergency_contact_name',
+      'emergency_contact_phone',
+      'membership_start_date',
+      'occupation',
+      'marital_status',
+      'next_of_kin_name',
+      'next_of_kin_phone',
+      'national_id',
+      'consent_given',
+      'consent_at',
+      'membership_type',
+      'treasurer_notes',
+    ];
+    for (final key in detailKeys) {
+      if (payload.containsKey(key)) {
+        row[key] = payload[key];
+      }
+    }
     if (payload['is_active'] is bool) {
       row['is_active'] = payload['is_active'];
     }
@@ -208,6 +231,22 @@ class SyncService {
         fullName: row['full_name'] as String,
         phone: row['phone'] as String?,
         groupName: row['group_name'] as String?,
+        email: row['email'] as String?,
+        gender: row['gender'] as String?,
+        dateOfBirth: _readDateOrNull(row['date_of_birth']),
+        residentialAddress: row['residential_address'] as String?,
+        emergencyContactName: row['emergency_contact_name'] as String?,
+        emergencyContactPhone: row['emergency_contact_phone'] as String?,
+        membershipStartDate: _readDateOrNull(row['membership_start_date']),
+        occupation: row['occupation'] as String?,
+        maritalStatus: row['marital_status'] as String?,
+        nextOfKinName: row['next_of_kin_name'] as String?,
+        nextOfKinPhone: row['next_of_kin_phone'] as String?,
+        nationalId: row['national_id'] as String?,
+        consentGiven: (row['consent_given'] as bool?) ?? false,
+        consentAt: _readDateOrNull(row['consent_at']),
+        membershipType: (row['membership_type'] as String?) ?? 'member',
+        treasurerNotes: row['treasurer_notes'] as String?,
         photoUrl: row['photo_url'] as String?,
         status: row['status'] as String?,
         isActive: (row['is_active'] as bool?) ?? true,
@@ -249,6 +288,11 @@ class SyncService {
   DateTime _readDate(dynamic value) {
     if (value is String) return DateTime.tryParse(value) ?? DateTime.now();
     return DateTime.now();
+  }
+
+  DateTime? _readDateOrNull(dynamic value) {
+    if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
+    return null;
   }
 
   /// Signed URL for a private bucket photo (valid for 7 days).

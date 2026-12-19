@@ -115,6 +115,174 @@ class $MembersTable extends Members with TableInfo<$MembersTable, Member> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _genderMeta = const VerificationMeta('gender');
+  @override
+  late final GeneratedColumn<String> gender = GeneratedColumn<String>(
+    'gender',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateOfBirthMeta = const VerificationMeta(
+    'dateOfBirth',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dateOfBirth = GeneratedColumn<DateTime>(
+    'date_of_birth',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _residentialAddressMeta =
+      const VerificationMeta('residentialAddress');
+  @override
+  late final GeneratedColumn<String> residentialAddress =
+      GeneratedColumn<String>(
+        'residential_address',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _emergencyContactNameMeta =
+      const VerificationMeta('emergencyContactName');
+  @override
+  late final GeneratedColumn<String> emergencyContactName =
+      GeneratedColumn<String>(
+        'emergency_contact_name',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _emergencyContactPhoneMeta =
+      const VerificationMeta('emergencyContactPhone');
+  @override
+  late final GeneratedColumn<String> emergencyContactPhone =
+      GeneratedColumn<String>(
+        'emergency_contact_phone',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _membershipStartDateMeta =
+      const VerificationMeta('membershipStartDate');
+  @override
+  late final GeneratedColumn<DateTime> membershipStartDate =
+      GeneratedColumn<DateTime>(
+        'membership_start_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _occupationMeta = const VerificationMeta(
+    'occupation',
+  );
+  @override
+  late final GeneratedColumn<String> occupation = GeneratedColumn<String>(
+    'occupation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maritalStatusMeta = const VerificationMeta(
+    'maritalStatus',
+  );
+  @override
+  late final GeneratedColumn<String> maritalStatus = GeneratedColumn<String>(
+    'marital_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nextOfKinNameMeta = const VerificationMeta(
+    'nextOfKinName',
+  );
+  @override
+  late final GeneratedColumn<String> nextOfKinName = GeneratedColumn<String>(
+    'next_of_kin_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nextOfKinPhoneMeta = const VerificationMeta(
+    'nextOfKinPhone',
+  );
+  @override
+  late final GeneratedColumn<String> nextOfKinPhone = GeneratedColumn<String>(
+    'next_of_kin_phone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nationalIdMeta = const VerificationMeta(
+    'nationalId',
+  );
+  @override
+  late final GeneratedColumn<String> nationalId = GeneratedColumn<String>(
+    'national_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _consentGivenMeta = const VerificationMeta(
+    'consentGiven',
+  );
+  @override
+  late final GeneratedColumn<bool> consentGiven = GeneratedColumn<bool>(
+    'consent_given',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("consent_given" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _consentAtMeta = const VerificationMeta(
+    'consentAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> consentAt = GeneratedColumn<DateTime>(
+    'consent_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _membershipTypeMeta = const VerificationMeta(
+    'membershipType',
+  );
+  @override
+  late final GeneratedColumn<String> membershipType = GeneratedColumn<String>(
+    'membership_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('member'),
+  );
+  static const VerificationMeta _treasurerNotesMeta = const VerificationMeta(
+    'treasurerNotes',
+  );
+  @override
+  late final GeneratedColumn<String> treasurerNotes = GeneratedColumn<String>(
+    'treasurer_notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -149,6 +317,21 @@ class $MembersTable extends Members with TableInfo<$MembersTable, Member> {
     photoUrl,
     status,
     isActive,
+    gender,
+    dateOfBirth,
+    residentialAddress,
+    emergencyContactName,
+    emergencyContactPhone,
+    membershipStartDate,
+    occupation,
+    maritalStatus,
+    nextOfKinName,
+    nextOfKinPhone,
+    nationalId,
+    consentGiven,
+    consentAt,
+    membershipType,
+    treasurerNotes,
     createdAt,
     updatedAt,
   ];
@@ -225,6 +408,129 @@ class $MembersTable extends Members with TableInfo<$MembersTable, Member> {
         isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
       );
     }
+    if (data.containsKey('gender')) {
+      context.handle(
+        _genderMeta,
+        gender.isAcceptableOrUnknown(data['gender']!, _genderMeta),
+      );
+    }
+    if (data.containsKey('date_of_birth')) {
+      context.handle(
+        _dateOfBirthMeta,
+        dateOfBirth.isAcceptableOrUnknown(
+          data['date_of_birth']!,
+          _dateOfBirthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('residential_address')) {
+      context.handle(
+        _residentialAddressMeta,
+        residentialAddress.isAcceptableOrUnknown(
+          data['residential_address']!,
+          _residentialAddressMeta,
+        ),
+      );
+    }
+    if (data.containsKey('emergency_contact_name')) {
+      context.handle(
+        _emergencyContactNameMeta,
+        emergencyContactName.isAcceptableOrUnknown(
+          data['emergency_contact_name']!,
+          _emergencyContactNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('emergency_contact_phone')) {
+      context.handle(
+        _emergencyContactPhoneMeta,
+        emergencyContactPhone.isAcceptableOrUnknown(
+          data['emergency_contact_phone']!,
+          _emergencyContactPhoneMeta,
+        ),
+      );
+    }
+    if (data.containsKey('membership_start_date')) {
+      context.handle(
+        _membershipStartDateMeta,
+        membershipStartDate.isAcceptableOrUnknown(
+          data['membership_start_date']!,
+          _membershipStartDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('occupation')) {
+      context.handle(
+        _occupationMeta,
+        occupation.isAcceptableOrUnknown(data['occupation']!, _occupationMeta),
+      );
+    }
+    if (data.containsKey('marital_status')) {
+      context.handle(
+        _maritalStatusMeta,
+        maritalStatus.isAcceptableOrUnknown(
+          data['marital_status']!,
+          _maritalStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_of_kin_name')) {
+      context.handle(
+        _nextOfKinNameMeta,
+        nextOfKinName.isAcceptableOrUnknown(
+          data['next_of_kin_name']!,
+          _nextOfKinNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_of_kin_phone')) {
+      context.handle(
+        _nextOfKinPhoneMeta,
+        nextOfKinPhone.isAcceptableOrUnknown(
+          data['next_of_kin_phone']!,
+          _nextOfKinPhoneMeta,
+        ),
+      );
+    }
+    if (data.containsKey('national_id')) {
+      context.handle(
+        _nationalIdMeta,
+        nationalId.isAcceptableOrUnknown(data['national_id']!, _nationalIdMeta),
+      );
+    }
+    if (data.containsKey('consent_given')) {
+      context.handle(
+        _consentGivenMeta,
+        consentGiven.isAcceptableOrUnknown(
+          data['consent_given']!,
+          _consentGivenMeta,
+        ),
+      );
+    }
+    if (data.containsKey('consent_at')) {
+      context.handle(
+        _consentAtMeta,
+        consentAt.isAcceptableOrUnknown(data['consent_at']!, _consentAtMeta),
+      );
+    }
+    if (data.containsKey('membership_type')) {
+      context.handle(
+        _membershipTypeMeta,
+        membershipType.isAcceptableOrUnknown(
+          data['membership_type']!,
+          _membershipTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('treasurer_notes')) {
+      context.handle(
+        _treasurerNotesMeta,
+        treasurerNotes.isAcceptableOrUnknown(
+          data['treasurer_notes']!,
+          _treasurerNotesMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -288,6 +594,66 @@ class $MembersTable extends Members with TableInfo<$MembersTable, Member> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
       )!,
+      gender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gender'],
+      ),
+      dateOfBirth: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date_of_birth'],
+      ),
+      residentialAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}residential_address'],
+      ),
+      emergencyContactName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}emergency_contact_name'],
+      ),
+      emergencyContactPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}emergency_contact_phone'],
+      ),
+      membershipStartDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}membership_start_date'],
+      ),
+      occupation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occupation'],
+      ),
+      maritalStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}marital_status'],
+      ),
+      nextOfKinName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}next_of_kin_name'],
+      ),
+      nextOfKinPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}next_of_kin_phone'],
+      ),
+      nationalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}national_id'],
+      ),
+      consentGiven: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}consent_given'],
+      )!,
+      consentAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}consent_at'],
+      ),
+      membershipType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}membership_type'],
+      )!,
+      treasurerNotes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}treasurer_notes'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -316,6 +682,21 @@ class Member extends DataClass implements Insertable<Member> {
   final String? photoUrl;
   final String status;
   final bool isActive;
+  final String? gender;
+  final DateTime? dateOfBirth;
+  final String? residentialAddress;
+  final String? emergencyContactName;
+  final String? emergencyContactPhone;
+  final DateTime? membershipStartDate;
+  final String? occupation;
+  final String? maritalStatus;
+  final String? nextOfKinName;
+  final String? nextOfKinPhone;
+  final String? nationalId;
+  final bool consentGiven;
+  final DateTime? consentAt;
+  final String membershipType;
+  final String? treasurerNotes;
   final DateTime createdAt;
   final DateTime? updatedAt;
   const Member({
@@ -329,6 +710,21 @@ class Member extends DataClass implements Insertable<Member> {
     this.photoUrl,
     required this.status,
     required this.isActive,
+    this.gender,
+    this.dateOfBirth,
+    this.residentialAddress,
+    this.emergencyContactName,
+    this.emergencyContactPhone,
+    this.membershipStartDate,
+    this.occupation,
+    this.maritalStatus,
+    this.nextOfKinName,
+    this.nextOfKinPhone,
+    this.nationalId,
+    required this.consentGiven,
+    this.consentAt,
+    required this.membershipType,
+    this.treasurerNotes,
     required this.createdAt,
     this.updatedAt,
   });
@@ -357,6 +753,47 @@ class Member extends DataClass implements Insertable<Member> {
     }
     map['status'] = Variable<String>(status);
     map['is_active'] = Variable<bool>(isActive);
+    if (!nullToAbsent || gender != null) {
+      map['gender'] = Variable<String>(gender);
+    }
+    if (!nullToAbsent || dateOfBirth != null) {
+      map['date_of_birth'] = Variable<DateTime>(dateOfBirth);
+    }
+    if (!nullToAbsent || residentialAddress != null) {
+      map['residential_address'] = Variable<String>(residentialAddress);
+    }
+    if (!nullToAbsent || emergencyContactName != null) {
+      map['emergency_contact_name'] = Variable<String>(emergencyContactName);
+    }
+    if (!nullToAbsent || emergencyContactPhone != null) {
+      map['emergency_contact_phone'] = Variable<String>(emergencyContactPhone);
+    }
+    if (!nullToAbsent || membershipStartDate != null) {
+      map['membership_start_date'] = Variable<DateTime>(membershipStartDate);
+    }
+    if (!nullToAbsent || occupation != null) {
+      map['occupation'] = Variable<String>(occupation);
+    }
+    if (!nullToAbsent || maritalStatus != null) {
+      map['marital_status'] = Variable<String>(maritalStatus);
+    }
+    if (!nullToAbsent || nextOfKinName != null) {
+      map['next_of_kin_name'] = Variable<String>(nextOfKinName);
+    }
+    if (!nullToAbsent || nextOfKinPhone != null) {
+      map['next_of_kin_phone'] = Variable<String>(nextOfKinPhone);
+    }
+    if (!nullToAbsent || nationalId != null) {
+      map['national_id'] = Variable<String>(nationalId);
+    }
+    map['consent_given'] = Variable<bool>(consentGiven);
+    if (!nullToAbsent || consentAt != null) {
+      map['consent_at'] = Variable<DateTime>(consentAt);
+    }
+    map['membership_type'] = Variable<String>(membershipType);
+    if (!nullToAbsent || treasurerNotes != null) {
+      map['treasurer_notes'] = Variable<String>(treasurerNotes);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || updatedAt != null) {
       map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -388,6 +825,47 @@ class Member extends DataClass implements Insertable<Member> {
           : Value(photoUrl),
       status: Value(status),
       isActive: Value(isActive),
+      gender: gender == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gender),
+      dateOfBirth: dateOfBirth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dateOfBirth),
+      residentialAddress: residentialAddress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(residentialAddress),
+      emergencyContactName: emergencyContactName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(emergencyContactName),
+      emergencyContactPhone: emergencyContactPhone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(emergencyContactPhone),
+      membershipStartDate: membershipStartDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(membershipStartDate),
+      occupation: occupation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(occupation),
+      maritalStatus: maritalStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maritalStatus),
+      nextOfKinName: nextOfKinName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextOfKinName),
+      nextOfKinPhone: nextOfKinPhone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextOfKinPhone),
+      nationalId: nationalId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nationalId),
+      consentGiven: Value(consentGiven),
+      consentAt: consentAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(consentAt),
+      membershipType: Value(membershipType),
+      treasurerNotes: treasurerNotes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(treasurerNotes),
       createdAt: Value(createdAt),
       updatedAt: updatedAt == null && nullToAbsent
           ? const Value.absent()
@@ -411,6 +889,29 @@ class Member extends DataClass implements Insertable<Member> {
       photoUrl: serializer.fromJson<String?>(json['photoUrl']),
       status: serializer.fromJson<String>(json['status']),
       isActive: serializer.fromJson<bool>(json['isActive']),
+      gender: serializer.fromJson<String?>(json['gender']),
+      dateOfBirth: serializer.fromJson<DateTime?>(json['dateOfBirth']),
+      residentialAddress: serializer.fromJson<String?>(
+        json['residentialAddress'],
+      ),
+      emergencyContactName: serializer.fromJson<String?>(
+        json['emergencyContactName'],
+      ),
+      emergencyContactPhone: serializer.fromJson<String?>(
+        json['emergencyContactPhone'],
+      ),
+      membershipStartDate: serializer.fromJson<DateTime?>(
+        json['membershipStartDate'],
+      ),
+      occupation: serializer.fromJson<String?>(json['occupation']),
+      maritalStatus: serializer.fromJson<String?>(json['maritalStatus']),
+      nextOfKinName: serializer.fromJson<String?>(json['nextOfKinName']),
+      nextOfKinPhone: serializer.fromJson<String?>(json['nextOfKinPhone']),
+      nationalId: serializer.fromJson<String?>(json['nationalId']),
+      consentGiven: serializer.fromJson<bool>(json['consentGiven']),
+      consentAt: serializer.fromJson<DateTime?>(json['consentAt']),
+      membershipType: serializer.fromJson<String>(json['membershipType']),
+      treasurerNotes: serializer.fromJson<String?>(json['treasurerNotes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
     );
@@ -429,6 +930,23 @@ class Member extends DataClass implements Insertable<Member> {
       'photoUrl': serializer.toJson<String?>(photoUrl),
       'status': serializer.toJson<String>(status),
       'isActive': serializer.toJson<bool>(isActive),
+      'gender': serializer.toJson<String?>(gender),
+      'dateOfBirth': serializer.toJson<DateTime?>(dateOfBirth),
+      'residentialAddress': serializer.toJson<String?>(residentialAddress),
+      'emergencyContactName': serializer.toJson<String?>(emergencyContactName),
+      'emergencyContactPhone': serializer.toJson<String?>(
+        emergencyContactPhone,
+      ),
+      'membershipStartDate': serializer.toJson<DateTime?>(membershipStartDate),
+      'occupation': serializer.toJson<String?>(occupation),
+      'maritalStatus': serializer.toJson<String?>(maritalStatus),
+      'nextOfKinName': serializer.toJson<String?>(nextOfKinName),
+      'nextOfKinPhone': serializer.toJson<String?>(nextOfKinPhone),
+      'nationalId': serializer.toJson<String?>(nationalId),
+      'consentGiven': serializer.toJson<bool>(consentGiven),
+      'consentAt': serializer.toJson<DateTime?>(consentAt),
+      'membershipType': serializer.toJson<String>(membershipType),
+      'treasurerNotes': serializer.toJson<String?>(treasurerNotes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime?>(updatedAt),
     };
@@ -445,6 +963,21 @@ class Member extends DataClass implements Insertable<Member> {
     Value<String?> photoUrl = const Value.absent(),
     String? status,
     bool? isActive,
+    Value<String?> gender = const Value.absent(),
+    Value<DateTime?> dateOfBirth = const Value.absent(),
+    Value<String?> residentialAddress = const Value.absent(),
+    Value<String?> emergencyContactName = const Value.absent(),
+    Value<String?> emergencyContactPhone = const Value.absent(),
+    Value<DateTime?> membershipStartDate = const Value.absent(),
+    Value<String?> occupation = const Value.absent(),
+    Value<String?> maritalStatus = const Value.absent(),
+    Value<String?> nextOfKinName = const Value.absent(),
+    Value<String?> nextOfKinPhone = const Value.absent(),
+    Value<String?> nationalId = const Value.absent(),
+    bool? consentGiven,
+    Value<DateTime?> consentAt = const Value.absent(),
+    String? membershipType,
+    Value<String?> treasurerNotes = const Value.absent(),
     DateTime? createdAt,
     Value<DateTime?> updatedAt = const Value.absent(),
   }) => Member(
@@ -458,6 +991,37 @@ class Member extends DataClass implements Insertable<Member> {
     photoUrl: photoUrl.present ? photoUrl.value : this.photoUrl,
     status: status ?? this.status,
     isActive: isActive ?? this.isActive,
+    gender: gender.present ? gender.value : this.gender,
+    dateOfBirth: dateOfBirth.present ? dateOfBirth.value : this.dateOfBirth,
+    residentialAddress: residentialAddress.present
+        ? residentialAddress.value
+        : this.residentialAddress,
+    emergencyContactName: emergencyContactName.present
+        ? emergencyContactName.value
+        : this.emergencyContactName,
+    emergencyContactPhone: emergencyContactPhone.present
+        ? emergencyContactPhone.value
+        : this.emergencyContactPhone,
+    membershipStartDate: membershipStartDate.present
+        ? membershipStartDate.value
+        : this.membershipStartDate,
+    occupation: occupation.present ? occupation.value : this.occupation,
+    maritalStatus: maritalStatus.present
+        ? maritalStatus.value
+        : this.maritalStatus,
+    nextOfKinName: nextOfKinName.present
+        ? nextOfKinName.value
+        : this.nextOfKinName,
+    nextOfKinPhone: nextOfKinPhone.present
+        ? nextOfKinPhone.value
+        : this.nextOfKinPhone,
+    nationalId: nationalId.present ? nationalId.value : this.nationalId,
+    consentGiven: consentGiven ?? this.consentGiven,
+    consentAt: consentAt.present ? consentAt.value : this.consentAt,
+    membershipType: membershipType ?? this.membershipType,
+    treasurerNotes: treasurerNotes.present
+        ? treasurerNotes.value
+        : this.treasurerNotes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
   );
@@ -475,6 +1039,47 @@ class Member extends DataClass implements Insertable<Member> {
       photoUrl: data.photoUrl.present ? data.photoUrl.value : this.photoUrl,
       status: data.status.present ? data.status.value : this.status,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      gender: data.gender.present ? data.gender.value : this.gender,
+      dateOfBirth: data.dateOfBirth.present
+          ? data.dateOfBirth.value
+          : this.dateOfBirth,
+      residentialAddress: data.residentialAddress.present
+          ? data.residentialAddress.value
+          : this.residentialAddress,
+      emergencyContactName: data.emergencyContactName.present
+          ? data.emergencyContactName.value
+          : this.emergencyContactName,
+      emergencyContactPhone: data.emergencyContactPhone.present
+          ? data.emergencyContactPhone.value
+          : this.emergencyContactPhone,
+      membershipStartDate: data.membershipStartDate.present
+          ? data.membershipStartDate.value
+          : this.membershipStartDate,
+      occupation: data.occupation.present
+          ? data.occupation.value
+          : this.occupation,
+      maritalStatus: data.maritalStatus.present
+          ? data.maritalStatus.value
+          : this.maritalStatus,
+      nextOfKinName: data.nextOfKinName.present
+          ? data.nextOfKinName.value
+          : this.nextOfKinName,
+      nextOfKinPhone: data.nextOfKinPhone.present
+          ? data.nextOfKinPhone.value
+          : this.nextOfKinPhone,
+      nationalId: data.nationalId.present
+          ? data.nationalId.value
+          : this.nationalId,
+      consentGiven: data.consentGiven.present
+          ? data.consentGiven.value
+          : this.consentGiven,
+      consentAt: data.consentAt.present ? data.consentAt.value : this.consentAt,
+      membershipType: data.membershipType.present
+          ? data.membershipType.value
+          : this.membershipType,
+      treasurerNotes: data.treasurerNotes.present
+          ? data.treasurerNotes.value
+          : this.treasurerNotes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -493,6 +1098,21 @@ class Member extends DataClass implements Insertable<Member> {
           ..write('photoUrl: $photoUrl, ')
           ..write('status: $status, ')
           ..write('isActive: $isActive, ')
+          ..write('gender: $gender, ')
+          ..write('dateOfBirth: $dateOfBirth, ')
+          ..write('residentialAddress: $residentialAddress, ')
+          ..write('emergencyContactName: $emergencyContactName, ')
+          ..write('emergencyContactPhone: $emergencyContactPhone, ')
+          ..write('membershipStartDate: $membershipStartDate, ')
+          ..write('occupation: $occupation, ')
+          ..write('maritalStatus: $maritalStatus, ')
+          ..write('nextOfKinName: $nextOfKinName, ')
+          ..write('nextOfKinPhone: $nextOfKinPhone, ')
+          ..write('nationalId: $nationalId, ')
+          ..write('consentGiven: $consentGiven, ')
+          ..write('consentAt: $consentAt, ')
+          ..write('membershipType: $membershipType, ')
+          ..write('treasurerNotes: $treasurerNotes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -500,7 +1120,7 @@ class Member extends DataClass implements Insertable<Member> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     memberCode,
     fullName,
@@ -511,9 +1131,24 @@ class Member extends DataClass implements Insertable<Member> {
     photoUrl,
     status,
     isActive,
+    gender,
+    dateOfBirth,
+    residentialAddress,
+    emergencyContactName,
+    emergencyContactPhone,
+    membershipStartDate,
+    occupation,
+    maritalStatus,
+    nextOfKinName,
+    nextOfKinPhone,
+    nationalId,
+    consentGiven,
+    consentAt,
+    membershipType,
+    treasurerNotes,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -528,6 +1163,21 @@ class Member extends DataClass implements Insertable<Member> {
           other.photoUrl == this.photoUrl &&
           other.status == this.status &&
           other.isActive == this.isActive &&
+          other.gender == this.gender &&
+          other.dateOfBirth == this.dateOfBirth &&
+          other.residentialAddress == this.residentialAddress &&
+          other.emergencyContactName == this.emergencyContactName &&
+          other.emergencyContactPhone == this.emergencyContactPhone &&
+          other.membershipStartDate == this.membershipStartDate &&
+          other.occupation == this.occupation &&
+          other.maritalStatus == this.maritalStatus &&
+          other.nextOfKinName == this.nextOfKinName &&
+          other.nextOfKinPhone == this.nextOfKinPhone &&
+          other.nationalId == this.nationalId &&
+          other.consentGiven == this.consentGiven &&
+          other.consentAt == this.consentAt &&
+          other.membershipType == this.membershipType &&
+          other.treasurerNotes == this.treasurerNotes &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -543,6 +1193,21 @@ class MembersCompanion extends UpdateCompanion<Member> {
   final Value<String?> photoUrl;
   final Value<String> status;
   final Value<bool> isActive;
+  final Value<String?> gender;
+  final Value<DateTime?> dateOfBirth;
+  final Value<String?> residentialAddress;
+  final Value<String?> emergencyContactName;
+  final Value<String?> emergencyContactPhone;
+  final Value<DateTime?> membershipStartDate;
+  final Value<String?> occupation;
+  final Value<String?> maritalStatus;
+  final Value<String?> nextOfKinName;
+  final Value<String?> nextOfKinPhone;
+  final Value<String?> nationalId;
+  final Value<bool> consentGiven;
+  final Value<DateTime?> consentAt;
+  final Value<String> membershipType;
+  final Value<String?> treasurerNotes;
   final Value<DateTime> createdAt;
   final Value<DateTime?> updatedAt;
   final Value<int> rowid;
@@ -557,6 +1222,21 @@ class MembersCompanion extends UpdateCompanion<Member> {
     this.photoUrl = const Value.absent(),
     this.status = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.gender = const Value.absent(),
+    this.dateOfBirth = const Value.absent(),
+    this.residentialAddress = const Value.absent(),
+    this.emergencyContactName = const Value.absent(),
+    this.emergencyContactPhone = const Value.absent(),
+    this.membershipStartDate = const Value.absent(),
+    this.occupation = const Value.absent(),
+    this.maritalStatus = const Value.absent(),
+    this.nextOfKinName = const Value.absent(),
+    this.nextOfKinPhone = const Value.absent(),
+    this.nationalId = const Value.absent(),
+    this.consentGiven = const Value.absent(),
+    this.consentAt = const Value.absent(),
+    this.membershipType = const Value.absent(),
+    this.treasurerNotes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -572,6 +1252,21 @@ class MembersCompanion extends UpdateCompanion<Member> {
     this.photoUrl = const Value.absent(),
     this.status = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.gender = const Value.absent(),
+    this.dateOfBirth = const Value.absent(),
+    this.residentialAddress = const Value.absent(),
+    this.emergencyContactName = const Value.absent(),
+    this.emergencyContactPhone = const Value.absent(),
+    this.membershipStartDate = const Value.absent(),
+    this.occupation = const Value.absent(),
+    this.maritalStatus = const Value.absent(),
+    this.nextOfKinName = const Value.absent(),
+    this.nextOfKinPhone = const Value.absent(),
+    this.nationalId = const Value.absent(),
+    this.consentGiven = const Value.absent(),
+    this.consentAt = const Value.absent(),
+    this.membershipType = const Value.absent(),
+    this.treasurerNotes = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -589,6 +1284,21 @@ class MembersCompanion extends UpdateCompanion<Member> {
     Expression<String>? photoUrl,
     Expression<String>? status,
     Expression<bool>? isActive,
+    Expression<String>? gender,
+    Expression<DateTime>? dateOfBirth,
+    Expression<String>? residentialAddress,
+    Expression<String>? emergencyContactName,
+    Expression<String>? emergencyContactPhone,
+    Expression<DateTime>? membershipStartDate,
+    Expression<String>? occupation,
+    Expression<String>? maritalStatus,
+    Expression<String>? nextOfKinName,
+    Expression<String>? nextOfKinPhone,
+    Expression<String>? nationalId,
+    Expression<bool>? consentGiven,
+    Expression<DateTime>? consentAt,
+    Expression<String>? membershipType,
+    Expression<String>? treasurerNotes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -604,6 +1314,24 @@ class MembersCompanion extends UpdateCompanion<Member> {
       if (photoUrl != null) 'photo_url': photoUrl,
       if (status != null) 'status': status,
       if (isActive != null) 'is_active': isActive,
+      if (gender != null) 'gender': gender,
+      if (dateOfBirth != null) 'date_of_birth': dateOfBirth,
+      if (residentialAddress != null) 'residential_address': residentialAddress,
+      if (emergencyContactName != null)
+        'emergency_contact_name': emergencyContactName,
+      if (emergencyContactPhone != null)
+        'emergency_contact_phone': emergencyContactPhone,
+      if (membershipStartDate != null)
+        'membership_start_date': membershipStartDate,
+      if (occupation != null) 'occupation': occupation,
+      if (maritalStatus != null) 'marital_status': maritalStatus,
+      if (nextOfKinName != null) 'next_of_kin_name': nextOfKinName,
+      if (nextOfKinPhone != null) 'next_of_kin_phone': nextOfKinPhone,
+      if (nationalId != null) 'national_id': nationalId,
+      if (consentGiven != null) 'consent_given': consentGiven,
+      if (consentAt != null) 'consent_at': consentAt,
+      if (membershipType != null) 'membership_type': membershipType,
+      if (treasurerNotes != null) 'treasurer_notes': treasurerNotes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -621,6 +1349,21 @@ class MembersCompanion extends UpdateCompanion<Member> {
     Value<String?>? photoUrl,
     Value<String>? status,
     Value<bool>? isActive,
+    Value<String?>? gender,
+    Value<DateTime?>? dateOfBirth,
+    Value<String?>? residentialAddress,
+    Value<String?>? emergencyContactName,
+    Value<String?>? emergencyContactPhone,
+    Value<DateTime?>? membershipStartDate,
+    Value<String?>? occupation,
+    Value<String?>? maritalStatus,
+    Value<String?>? nextOfKinName,
+    Value<String?>? nextOfKinPhone,
+    Value<String?>? nationalId,
+    Value<bool>? consentGiven,
+    Value<DateTime?>? consentAt,
+    Value<String>? membershipType,
+    Value<String?>? treasurerNotes,
     Value<DateTime>? createdAt,
     Value<DateTime?>? updatedAt,
     Value<int>? rowid,
@@ -636,6 +1379,22 @@ class MembersCompanion extends UpdateCompanion<Member> {
       photoUrl: photoUrl ?? this.photoUrl,
       status: status ?? this.status,
       isActive: isActive ?? this.isActive,
+      gender: gender ?? this.gender,
+      dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      residentialAddress: residentialAddress ?? this.residentialAddress,
+      emergencyContactName: emergencyContactName ?? this.emergencyContactName,
+      emergencyContactPhone:
+          emergencyContactPhone ?? this.emergencyContactPhone,
+      membershipStartDate: membershipStartDate ?? this.membershipStartDate,
+      occupation: occupation ?? this.occupation,
+      maritalStatus: maritalStatus ?? this.maritalStatus,
+      nextOfKinName: nextOfKinName ?? this.nextOfKinName,
+      nextOfKinPhone: nextOfKinPhone ?? this.nextOfKinPhone,
+      nationalId: nationalId ?? this.nationalId,
+      consentGiven: consentGiven ?? this.consentGiven,
+      consentAt: consentAt ?? this.consentAt,
+      membershipType: membershipType ?? this.membershipType,
+      treasurerNotes: treasurerNotes ?? this.treasurerNotes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -675,6 +1434,57 @@ class MembersCompanion extends UpdateCompanion<Member> {
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
+    if (gender.present) {
+      map['gender'] = Variable<String>(gender.value);
+    }
+    if (dateOfBirth.present) {
+      map['date_of_birth'] = Variable<DateTime>(dateOfBirth.value);
+    }
+    if (residentialAddress.present) {
+      map['residential_address'] = Variable<String>(residentialAddress.value);
+    }
+    if (emergencyContactName.present) {
+      map['emergency_contact_name'] = Variable<String>(
+        emergencyContactName.value,
+      );
+    }
+    if (emergencyContactPhone.present) {
+      map['emergency_contact_phone'] = Variable<String>(
+        emergencyContactPhone.value,
+      );
+    }
+    if (membershipStartDate.present) {
+      map['membership_start_date'] = Variable<DateTime>(
+        membershipStartDate.value,
+      );
+    }
+    if (occupation.present) {
+      map['occupation'] = Variable<String>(occupation.value);
+    }
+    if (maritalStatus.present) {
+      map['marital_status'] = Variable<String>(maritalStatus.value);
+    }
+    if (nextOfKinName.present) {
+      map['next_of_kin_name'] = Variable<String>(nextOfKinName.value);
+    }
+    if (nextOfKinPhone.present) {
+      map['next_of_kin_phone'] = Variable<String>(nextOfKinPhone.value);
+    }
+    if (nationalId.present) {
+      map['national_id'] = Variable<String>(nationalId.value);
+    }
+    if (consentGiven.present) {
+      map['consent_given'] = Variable<bool>(consentGiven.value);
+    }
+    if (consentAt.present) {
+      map['consent_at'] = Variable<DateTime>(consentAt.value);
+    }
+    if (membershipType.present) {
+      map['membership_type'] = Variable<String>(membershipType.value);
+    }
+    if (treasurerNotes.present) {
+      map['treasurer_notes'] = Variable<String>(treasurerNotes.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -700,6 +1510,21 @@ class MembersCompanion extends UpdateCompanion<Member> {
           ..write('photoUrl: $photoUrl, ')
           ..write('status: $status, ')
           ..write('isActive: $isActive, ')
+          ..write('gender: $gender, ')
+          ..write('dateOfBirth: $dateOfBirth, ')
+          ..write('residentialAddress: $residentialAddress, ')
+          ..write('emergencyContactName: $emergencyContactName, ')
+          ..write('emergencyContactPhone: $emergencyContactPhone, ')
+          ..write('membershipStartDate: $membershipStartDate, ')
+          ..write('occupation: $occupation, ')
+          ..write('maritalStatus: $maritalStatus, ')
+          ..write('nextOfKinName: $nextOfKinName, ')
+          ..write('nextOfKinPhone: $nextOfKinPhone, ')
+          ..write('nationalId: $nationalId, ')
+          ..write('consentGiven: $consentGiven, ')
+          ..write('consentAt: $consentAt, ')
+          ..write('membershipType: $membershipType, ')
+          ..write('treasurerNotes: $treasurerNotes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -2450,6 +3275,21 @@ typedef $$MembersTableCreateCompanionBuilder =
       Value<String?> photoUrl,
       Value<String> status,
       Value<bool> isActive,
+      Value<String?> gender,
+      Value<DateTime?> dateOfBirth,
+      Value<String?> residentialAddress,
+      Value<String?> emergencyContactName,
+      Value<String?> emergencyContactPhone,
+      Value<DateTime?> membershipStartDate,
+      Value<String?> occupation,
+      Value<String?> maritalStatus,
+      Value<String?> nextOfKinName,
+      Value<String?> nextOfKinPhone,
+      Value<String?> nationalId,
+      Value<bool> consentGiven,
+      Value<DateTime?> consentAt,
+      Value<String> membershipType,
+      Value<String?> treasurerNotes,
       required DateTime createdAt,
       Value<DateTime?> updatedAt,
       Value<int> rowid,
@@ -2466,6 +3306,21 @@ typedef $$MembersTableUpdateCompanionBuilder =
       Value<String?> photoUrl,
       Value<String> status,
       Value<bool> isActive,
+      Value<String?> gender,
+      Value<DateTime?> dateOfBirth,
+      Value<String?> residentialAddress,
+      Value<String?> emergencyContactName,
+      Value<String?> emergencyContactPhone,
+      Value<DateTime?> membershipStartDate,
+      Value<String?> occupation,
+      Value<String?> maritalStatus,
+      Value<String?> nextOfKinName,
+      Value<String?> nextOfKinPhone,
+      Value<String?> nationalId,
+      Value<bool> consentGiven,
+      Value<DateTime?> consentAt,
+      Value<String> membershipType,
+      Value<String?> treasurerNotes,
       Value<DateTime> createdAt,
       Value<DateTime?> updatedAt,
       Value<int> rowid,
@@ -2527,6 +3382,81 @@ class $$MembersTableFilterComposer
 
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gender => $composableBuilder(
+    column: $table.gender,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dateOfBirth => $composableBuilder(
+    column: $table.dateOfBirth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get residentialAddress => $composableBuilder(
+    column: $table.residentialAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get emergencyContactName => $composableBuilder(
+    column: $table.emergencyContactName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get emergencyContactPhone => $composableBuilder(
+    column: $table.emergencyContactPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get membershipStartDate => $composableBuilder(
+    column: $table.membershipStartDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get occupation => $composableBuilder(
+    column: $table.occupation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get maritalStatus => $composableBuilder(
+    column: $table.maritalStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nextOfKinName => $composableBuilder(
+    column: $table.nextOfKinName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nextOfKinPhone => $composableBuilder(
+    column: $table.nextOfKinPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nationalId => $composableBuilder(
+    column: $table.nationalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get consentGiven => $composableBuilder(
+    column: $table.consentGiven,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get consentAt => $composableBuilder(
+    column: $table.consentAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get membershipType => $composableBuilder(
+    column: $table.membershipType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get treasurerNotes => $composableBuilder(
+    column: $table.treasurerNotes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2600,6 +3530,81 @@ class $$MembersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get gender => $composableBuilder(
+    column: $table.gender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dateOfBirth => $composableBuilder(
+    column: $table.dateOfBirth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get residentialAddress => $composableBuilder(
+    column: $table.residentialAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get emergencyContactName => $composableBuilder(
+    column: $table.emergencyContactName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get emergencyContactPhone => $composableBuilder(
+    column: $table.emergencyContactPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get membershipStartDate => $composableBuilder(
+    column: $table.membershipStartDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get occupation => $composableBuilder(
+    column: $table.occupation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get maritalStatus => $composableBuilder(
+    column: $table.maritalStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nextOfKinName => $composableBuilder(
+    column: $table.nextOfKinName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nextOfKinPhone => $composableBuilder(
+    column: $table.nextOfKinPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nationalId => $composableBuilder(
+    column: $table.nationalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get consentGiven => $composableBuilder(
+    column: $table.consentGiven,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get consentAt => $composableBuilder(
+    column: $table.consentAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get membershipType => $composableBuilder(
+    column: $table.membershipType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get treasurerNotes => $composableBuilder(
+    column: $table.treasurerNotes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2652,6 +3657,77 @@ class $$MembersTableAnnotationComposer
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
 
+  GeneratedColumn<String> get gender =>
+      $composableBuilder(column: $table.gender, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dateOfBirth => $composableBuilder(
+    column: $table.dateOfBirth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get residentialAddress => $composableBuilder(
+    column: $table.residentialAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get emergencyContactName => $composableBuilder(
+    column: $table.emergencyContactName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get emergencyContactPhone => $composableBuilder(
+    column: $table.emergencyContactPhone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get membershipStartDate => $composableBuilder(
+    column: $table.membershipStartDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get occupation => $composableBuilder(
+    column: $table.occupation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get maritalStatus => $composableBuilder(
+    column: $table.maritalStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nextOfKinName => $composableBuilder(
+    column: $table.nextOfKinName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nextOfKinPhone => $composableBuilder(
+    column: $table.nextOfKinPhone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nationalId => $composableBuilder(
+    column: $table.nationalId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get consentGiven => $composableBuilder(
+    column: $table.consentGiven,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get consentAt =>
+      $composableBuilder(column: $table.consentAt, builder: (column) => column);
+
+  GeneratedColumn<String> get membershipType => $composableBuilder(
+    column: $table.membershipType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get treasurerNotes => $composableBuilder(
+    column: $table.treasurerNotes,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -2697,6 +3773,21 @@ class $$MembersTableTableManager
                 Value<String?> photoUrl = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<String?> gender = const Value.absent(),
+                Value<DateTime?> dateOfBirth = const Value.absent(),
+                Value<String?> residentialAddress = const Value.absent(),
+                Value<String?> emergencyContactName = const Value.absent(),
+                Value<String?> emergencyContactPhone = const Value.absent(),
+                Value<DateTime?> membershipStartDate = const Value.absent(),
+                Value<String?> occupation = const Value.absent(),
+                Value<String?> maritalStatus = const Value.absent(),
+                Value<String?> nextOfKinName = const Value.absent(),
+                Value<String?> nextOfKinPhone = const Value.absent(),
+                Value<String?> nationalId = const Value.absent(),
+                Value<bool> consentGiven = const Value.absent(),
+                Value<DateTime?> consentAt = const Value.absent(),
+                Value<String> membershipType = const Value.absent(),
+                Value<String?> treasurerNotes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2711,6 +3802,21 @@ class $$MembersTableTableManager
                 photoUrl: photoUrl,
                 status: status,
                 isActive: isActive,
+                gender: gender,
+                dateOfBirth: dateOfBirth,
+                residentialAddress: residentialAddress,
+                emergencyContactName: emergencyContactName,
+                emergencyContactPhone: emergencyContactPhone,
+                membershipStartDate: membershipStartDate,
+                occupation: occupation,
+                maritalStatus: maritalStatus,
+                nextOfKinName: nextOfKinName,
+                nextOfKinPhone: nextOfKinPhone,
+                nationalId: nationalId,
+                consentGiven: consentGiven,
+                consentAt: consentAt,
+                membershipType: membershipType,
+                treasurerNotes: treasurerNotes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -2727,6 +3833,21 @@ class $$MembersTableTableManager
                 Value<String?> photoUrl = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<String?> gender = const Value.absent(),
+                Value<DateTime?> dateOfBirth = const Value.absent(),
+                Value<String?> residentialAddress = const Value.absent(),
+                Value<String?> emergencyContactName = const Value.absent(),
+                Value<String?> emergencyContactPhone = const Value.absent(),
+                Value<DateTime?> membershipStartDate = const Value.absent(),
+                Value<String?> occupation = const Value.absent(),
+                Value<String?> maritalStatus = const Value.absent(),
+                Value<String?> nextOfKinName = const Value.absent(),
+                Value<String?> nextOfKinPhone = const Value.absent(),
+                Value<String?> nationalId = const Value.absent(),
+                Value<bool> consentGiven = const Value.absent(),
+                Value<DateTime?> consentAt = const Value.absent(),
+                Value<String> membershipType = const Value.absent(),
+                Value<String?> treasurerNotes = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime?> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2741,6 +3862,21 @@ class $$MembersTableTableManager
                 photoUrl: photoUrl,
                 status: status,
                 isActive: isActive,
+                gender: gender,
+                dateOfBirth: dateOfBirth,
+                residentialAddress: residentialAddress,
+                emergencyContactName: emergencyContactName,
+                emergencyContactPhone: emergencyContactPhone,
+                membershipStartDate: membershipStartDate,
+                occupation: occupation,
+                maritalStatus: maritalStatus,
+                nextOfKinName: nextOfKinName,
+                nextOfKinPhone: nextOfKinPhone,
+                nationalId: nationalId,
+                consentGiven: consentGiven,
+                consentAt: consentAt,
+                membershipType: membershipType,
+                treasurerNotes: treasurerNotes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

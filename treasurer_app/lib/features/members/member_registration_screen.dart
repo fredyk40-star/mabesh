@@ -5,8 +5,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/constants/member_groups.dart';
+import '../../core/models/member_details.dart';
 import '../../core/theme/gmpc_theme.dart';
+import '../../core/utils/member_validation.dart';
+import '../../core/widgets/duplicate_member_dialog.dart';
 import '../../core/widgets/group_selector.dart';
+import '../../core/widgets/member_details_fields.dart';
 import '../../data/local/app_database.dart';
 import 'member_photo_service.dart';
 
@@ -34,6 +38,7 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
 
   String _selectedGroup = '';
   String? _photoPath;
+  MemberDetails _details = MemberDetails.empty;
   bool _busy = false;
 
   @override
@@ -66,6 +71,14 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
       _showMessage('Enter the member’s full name.');
       return;
     }
+    final phoneError = validateGhanaPhone(_phoneController.text);
+    if (phoneError != null) {
+      _showMessage(phoneError);
+      return;
+    }
+    final rawPhone = _phoneController.text.trim();
+    final phone = rawPhone.isEmpty ? null : normalizeGhanaPhone(rawPhone);
+
     String? groupName;
     if (_selectedGroup == kOtherGroup) {
       final custom = _customGroupController.text.trim();
@@ -78,8 +91,24 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
       groupName = _selectedGroup;
     }
 
+    final detailsError = validateMemberDetails(_details);
+    if (detailsError != null) {
+      _showMessage(detailsError);
+      return;
+    }
+
     setState(() => _busy = true);
     try {
+      final duplicates = await widget.database.findDuplicateMembers(
+        fullName: name,
+        phone: phone,
+      );
+      if (duplicates.isNotEmpty) {
+        if (!mounted) return;
+        final proceed = await confirmDuplicateMember(context, duplicates);
+        if (!proceed) return;
+      }
+
       final id = _uuid.v4();
       String? storedPhoto = _photoPath;
       if (storedPhoto != null) {
@@ -95,17 +124,30 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
       await widget.database.saveMember(
         id: id,
         fullName: name,
-        phone: _phoneController.text.trim().isEmpty
-            ? null
-            : _phoneController.text.trim(),
+        phone: phone,
         groupName: groupName,
+        email: _details.email,
+        gender: _details.gender,
+        dateOfBirth: _details.dateOfBirth,
+        residentialAddress: _details.residentialAddress,
+        emergencyContactName: _details.emergencyContactName,
+        emergencyContactPhone: _details.emergencyContactPhone,
+        membershipStartDate: _details.membershipStartDate,
+        occupation: _details.occupation,
+        maritalStatus: _details.maritalStatus,
+        nextOfKinName: _details.nextOfKinName,
+        nextOfKinPhone: _details.nextOfKinPhone,
+        nationalId: _details.nationalId,
+        consentGiven: _details.consentGiven,
+        membershipType: _details.membershipType,
+        treasurerNotes: _details.treasurerNotes,
         photoPath: storedPhoto,
         createdAt: DateTime.now(),
       );
 
       if (!mounted) return;
-      _showMessage('Saved. GMPC ID arrives after sync.');
-      Navigator.of(context).pop();
+      await _showSavedConfirmation();
+      if (mounted) Navigator.of(context).pop();
     } catch (_) {
       _showMessage('Could not save the member. Try again.');
     } finally {
@@ -113,7 +155,28 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
     }
   }
 
+  Future<void> _showSavedConfirmation() {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Member registered'),
+        content: const Text(
+          'Saved as Pending approval.\n\n'
+          'The GMPC ID is assigned when you sync from the dashboard.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showMessage(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -172,6 +235,7 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
               const SizedBox(height: 32),
               TextField(
                 controller: _fullNameController,
+                textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
                   labelText: 'Full Name',
                   prefixIcon: Icon(Icons.person_outline),
@@ -182,7 +246,8 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'Phone',
+                  labelText: 'Phone (Ghana format)',
+                  hintText: '024 123 4567',
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
               ),
@@ -191,6 +256,11 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
                 selected: _selectedGroup,
                 customController: _customGroupController,
                 onChanged: (value) => setState(() => _selectedGroup = value),
+              ),
+              const SizedBox(height: GmpcSizes.gap),
+              MemberDetailsFields(
+                initial: MemberDetails.empty,
+                onChanged: (value) => _details = value,
               ),
               const SizedBox(height: 32),
               SizedBox(
