@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/theme/gmpc_theme.dart';
-import 'features/auth/login_screen.dart';
+import 'features/auth/landing_video_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +26,7 @@ class GmpcApp extends StatelessWidget {
     return MaterialApp(
       title: AppConstants.appName,
       theme: gmpcTheme(),
-      home: const LoginScreen(),
+      home: const LandingVideoScreen(),
       debugShowCheckedModeBanner: false,
     );
   }

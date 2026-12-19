@@ -1101,3 +1101,42 @@ Welfare Settings, Welfare, Arrears, Member Profile, Dashboard/receipt & reminder
 | `flutter analyze` | PASS — No issues found |
 | `flutter build apk --debug --dart-define-from-file=.env` | PASS — `app-debug.apk` built |
 | `adb -s NW5QPQ196B083147 install -r app-debug.apk` | PASS — installed on device |
+
+---
+
+## 2026-12-19 — Flutter landing video intro (muted, 10s) before login
+
+### Folder/file tree created or modified
+```
+./treasurer_app/
+├── assets/video/
+│   └── landing.mp4                                   (new: copied from public/gemini_generated_video_deffdd70.mp4)
+├── lib/
+│   ├── main.dart                                     (modified: home set to LandingVideoScreen)
+│   └── features/auth/
+│       └── landing_video_screen.dart                 (new: muted video intro + transition to login)
+├── pubspec.yaml                                      (modified: video_player dependency + video asset)
+└── pubspec.lock                                      (updated)
+./BUILD_LOG.md                                        (updated)
+```
+
+### Packages changed
+| Package | Change |
+|---|---|
+| `video_player` | Added (`^2.10.1`, resolved `2.14.1`) for landing video playback |
+
+### Summary
+- **Landing intro:** app opens on a full-screen muted landing video (`public/gemini_generated_video_deffdd70.mp4`, bundled as `assets/video/landing.mp4`) for ~10 seconds, then transitions to the existing Login screen.
+- **Transition:** video gently slides/fades away and the Login screen fades/slides in (smooth `PageRouteBuilder` transition). No sound (`volume 0`).
+- **Own ideas added:** dark gradient overlay for readability, GMPC logo + “GMPC Welfare / Ghana Muslim Prison Commission” branding overlay, subtle 10-second progress bar, and a **Skip** button so the treasurer can go straight to login. If the video fails to load, the app falls back to login automatically.
+
+### Screens touched
+App launch / landing, Login (navigation target unchanged).
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `flutter pub get` | PASS — `video_player 2.14.1` added |
+| `flutter analyze` | PASS — No issues found |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — `app-debug.apk` built |
+| `adb -s NW5QPQ196B083147 install -r app-debug.apk` + launch | PASS — installed and launched on device |
