@@ -54,7 +54,10 @@ class AuthService {
 
   Future<bool> canUseBiometrics() async {
     try {
-      return await _localAuth.canCheckBiometrics;
+      if (!await _localAuth.isDeviceSupported()) return false;
+      if (!await _localAuth.canCheckBiometrics) return false;
+      final available = await _localAuth.getAvailableBiometrics();
+      return available.isNotEmpty;
     } catch (_) {
       return false;
     }

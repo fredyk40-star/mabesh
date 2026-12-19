@@ -28,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _busy = false;
   bool _obscurePassword = true;
   bool _hasPin = false;
+  bool _canUseBiometrics = false;
 
   AuthService get _auth => _authService ??= AuthService();
 
@@ -36,6 +37,9 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     _pinService.hasPin().then((value) {
       if (mounted) setState(() => _hasPin = value);
+    });
+    _auth.canUseBiometrics().then((value) {
+      if (mounted) setState(() => _canUseBiometrics = value);
     });
   }
 
@@ -139,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _unlockWithFingerprint() async {
-    if (!_hasConfig) return;
+    if (!_hasConfig || !_canUseBiometrics) return;
     setState(() => _busy = true);
     try {
       final unlocked = await _auth.unlockWithBiometrics();
@@ -235,19 +239,21 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: GmpcSizes.gap),
-                SizedBox(
-                  height: GmpcSizes.minTapHeight,
-                  child: ElevatedButton.icon(
-                    onPressed: _busy ? null : _unlockWithFingerprint,
-                    icon: const Icon(Icons.fingerprint, size: 26),
-                    label: const Text('Unlock with Fingerprint'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: GmpcColors.accent,
-                      foregroundColor: Colors.white,
+                if (_canUseBiometrics) ...[
+                  const SizedBox(height: GmpcSizes.gap),
+                  SizedBox(
+                    height: GmpcSizes.minTapHeight,
+                    child: ElevatedButton.icon(
+                      onPressed: _busy ? null : _unlockWithFingerprint,
+                      icon: const Icon(Icons.fingerprint, size: 26),
+                      label: const Text('Unlock with Fingerprint'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: GmpcColors.accent,
+                        foregroundColor: Colors.white,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

@@ -789,3 +789,34 @@ Home dashboard.
 | `vercel env add ... production` | PASS — both Supabase vars set |
 | `vercel --prod --yes` | PASS — READY, aliased to `https://gmpc-welfare.vercel.app` |
 | Live route check | `/`, `/login`, `/register`, `/reset-password` 200; `/volunteer`, `/oversight` redirect to `/login?next=...` when signed out; `/register` shows the open form |
+
+---
+
+## 2026-12-19 — Hide fingerprint unlock on devices without biometrics
+
+### Folder/file tree created or modified
+```
+./treasurer_app/lib/
+├── data/services/auth_service.dart          (modified: canUseBiometrics checks device support + enrolment)
+└── features/auth/login_screen.dart          (modified: fingerprint button only shown when biometrics usable)
+```
+
+### Packages changed
+| Package | Change |
+|---|---|
+| — | No new dependencies |
+
+### Summary
+- `AuthService.canUseBiometrics()` now requires `isDeviceSupported()`, `canCheckBiometrics`, and a non-empty `getAvailableBiometrics()` list (not just hardware capability).
+- `LoginScreen` loads the biometric check on startup and renders **Unlock with Fingerprint** only when it returns true. Phones without Face ID/fingerprint or with none enrolled see only email/password Sign In (and **Unlock with PIN** if an offline PIN is configured).
+- `_unlockWithFingerprint` guards against the capability changing while the screen is open.
+
+### Screens touched
+Login.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `flutter analyze` | PASS — No issues found (145.7s) |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS — 69.0s |
+| `adb install -r app-debug.apk` + screenshot review | PASS — login screen shows no fingerprint button on device without enrolled biometrics; Sign In visible; no Flutter errors |
