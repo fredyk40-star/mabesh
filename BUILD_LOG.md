@@ -1140,3 +1140,47 @@ App launch / landing, Login (navigation target unchanged).
 | `flutter analyze` | PASS — No issues found |
 | `flutter build apk --debug --dart-define-from-file=.env` | PASS — `app-debug.apk` built |
 | `adb -s NW5QPQ196B083147 install -r app-debug.apk` + launch | PASS — installed and launched on device |
+
+---
+
+## 2026-12-19 — Web auth: invite/recovery callback + session proxy
+
+### Folder/file tree created or modified
+```
+./web_portal/src/
+├── app/
+│   ├── auth/confirm/route.ts                 (new: verifyOtp / exchangeCodeForSession callback)
+│   └── layout.tsx                            (modified: mounts AuthHashHandler)
+├── components/
+│   ├── AuthHashHandler.tsx                   (new: catches #access_token invite/recovery hashes on any page)
+│   └── ResetPasswordForm.tsx                 (modified: invite-aware copy, session retry, role check, set-password flow)
+└── proxy.ts                                  (new: refreshes Supabase session cookie; guards /volunteer + /oversight)
+./SETUP_NOTES.md                              (updated: Site URL, redirect URLs, email templates)
+./BUILD_LOG.md                                (updated)
+```
+
+### Packages changed
+| Package | Change |
+|---|---|
+| — | No new dependencies (uses existing `@supabase/ssr`) |
+
+### Summary
+- **New `/auth/confirm` route** handles Supabase email links with `?token_hash=...&type=...` (`verifyOtp`) and legacy `?code=...` (`exchangeCodeForSession`). Invite links redirect to `/reset-password?mode=invite`; recovery links to `/reset-password`; other links to `next` or `/login`. Failures redirect with a readable `error` message instead of a dead page.
+- **Invite acceptance flow:** `/reset-password?mode=invite` shows "Welcome to GMPC", sets a password, checks the `staff_users` role, signs out, and confirms the account is ready (or tells the person to ask the treasurer if not enrolled).
+- **Hash-link safety net:** `AuthHashHandler` runs in the root layout, catches `#access_token=...&type=invite|recovery` on any page (including `/`), lets the browser client store the session, then forwards to `/reset-password`. This makes the default Supabase invite email work before templates are changed.
+- **Session refresh:** replaced `middleware.ts` with Next 16's `proxy.ts` to refresh Supabase cookies and redirect signed-out visitors from `/volunteer` and `/oversight` to `/login?next=...`. The matcher is scoped to `/volunteer`, `/oversight`, `/login`, `/reset-password` and `/auth/*` so the public landing and registration pages do not pay an extra Supabase round-trip. Pages still re-check the staff role server-side.
+- **Docs:** `SETUP_NOTES.md` now requires Site URL `https://mabesh.vercel.app`, redirect URLs including `/auth/confirm`, and email templates pointing at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=...`. Warns not to use `mabesh-welfare-gyf.vercel.app` (Vercel SSO strips tokens).
+
+### Screens touched
+Web `/reset-password` (invite + recovery), `/login` redirects, `/volunteer` and `/oversight` access guard.
+
+### Commands run and results
+| Command | Result |
+|---|---|
+| `npm run lint` | PASS — no ESLint errors |
+| `npm run build` | PASS — 10 routes; `/auth/confirm` dynamic; Proxy registered |
+| Local `next start` probe `/auth/confirm` (no token) | PASS — 307 to `/login?error=...` |
+| Local `next start` probe `/login` | PASS — 200 |
+| Local `next start` probe `/` | PASS — 200 (proxy not invoked) |
+| Local `next start` probe `/oversight` signed out | PASS — 307 to `/login?next=%2Foversight` |
+| Local `next start` probe `/volunteer` signed out | PASS — 307 to `/login?next=%2Fvolunteer` |

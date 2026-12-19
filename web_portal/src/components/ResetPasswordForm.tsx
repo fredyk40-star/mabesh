@@ -4,24 +4,33 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
+import {
+  getCurrentRole,
+  type GmpcRole,
+} from "@/lib/supabase/roles";
+
+type Stage = "checking" | "ready" | "expired" | "success";
 
 export function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [supabase] = useState(() => createClient());
 
+  const isInvite = searchParams.get("mode") === "invite";
+
   const urlError =
     searchParams.get("error_description") ||
     searchParams.get("error") ||
     searchParams.get("error_code");
 
-  const [stage, setStage] = useState<"checking" | "ready" | "expired" | "success">(
+  const [stage, setStage] = useState<Stage>(
     urlError ? "expired" : "checking",
   );
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [role, setRole] = useState<GmpcRole | null>(null);
   const [error, setError] = useState(
     urlError ? decodeURIComponent(urlError.replace(/\+/g, " ")) : "",
   );
@@ -30,26 +39,37 @@ export function ResetPasswordForm() {
   useEffect(() => {
     if (urlError) return;
 
+    let cancelled = false;
+
     (async () => {
       const code = searchParams.get("code");
       if (code) {
         const { error: exchangeError } =
           await supabase.auth.exchangeCodeForSession(code);
         if (exchangeError) {
-          setError(exchangeError.message);
-          setStage("expired");
+          if (!cancelled) {
+            setError(exchangeError.message);
+            setStage("expired");
+          }
           return;
         }
       }
 
-      const { data } = await supabase.auth.getSession();
-      if (data.session) {
+      // The Supabase browser client picks up hash tokens asynchronously, so
+      // give it a moment before declaring the link dead.
+      const session = await waitForSession(supabase);
+      if (cancelled) return;
+      if (session) {
         setStage("ready");
       } else {
         setError("This link is invalid or has expired.");
         setStage("expired");
       }
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [searchParams, supabase, urlError]);
 
   async function submitNewPassword(event: React.FormEvent) {
@@ -71,6 +91,9 @@ export function ResetPasswordForm() {
       setError(updateError.message);
       setBusy(false);
       return;
+    }
+    if (isInvite) {
+      setRole(await getCurrentRole(supabase));
     }
     await supabase.auth.signOut();
     setStage("success");
@@ -97,7 +120,7 @@ export function ResetPasswordForm() {
     if (resetError) {
       setError(resetError.message);
     } else {
-      setInfo("A new reset link has been sent. Check your email.");
+      setInfo("A new link has been sent. Check your email.");
     }
     setBusy(false);
   }
@@ -109,9 +132,15 @@ export function ResetPasswordForm() {
   if (stage === "success") {
     return (
       <div className="gmpc-card">
-        <h2 className="text-xl font-semibold">Password updated</h2>
+        <h2 className="text-xl font-semibold">
+          {isInvite ? "Staff account ready" : "Password updated"}
+        </h2>
         <p className="gmpc-muted mt-3 text-base">
-          Your password has been changed. Sign in with your new password.
+          {isInvite
+            ? role
+              ? `Your password is set. Sign in to open the ${role} desk.`
+              : "Your password is set, but this email is not enrolled as GMPC staff yet. Ask the treasurer to add you, then sign in."
+            : "Your password has been changed. Sign in with your new password."}
         </p>
         <button
           className="gmpc-button gmpc-button-primary mt-6 w-full"
@@ -126,11 +155,14 @@ export function ResetPasswordForm() {
   if (stage === "expired") {
     return (
       <div className="gmpc-card">
-        <h2 className="text-xl font-semibold">Reset link problem</h2>
+        <h2 className="text-xl font-semibold">
+          {isInvite ? "Invite link problem" : "Reset link problem"}
+        </h2>
         {error && <p className="gmpc-error mt-3">{error}</p>}
         <p className="gmpc-muted mt-3 text-base">
-          Request a new link below. Each link works once and expires after about
-          one hour.
+          {isInvite
+            ? "This invite is invalid, already used or expired. Ask the treasurer to send a new invite. If your account already exists, request a reset link below."
+            : "Request a new link below. Each link works once and expires after about one hour."}
         </p>
         <form onSubmit={requestNewLink} className="mt-4">
           <label className="gmpc-label" htmlFor="reset-email">
@@ -150,7 +182,7 @@ export function ResetPasswordForm() {
             className="gmpc-button gmpc-button-primary mt-4 w-full"
             disabled={busy}
           >
-            {busy ? "Sending…" : "Send new reset link"}
+            {busy ? "Sending…" : "Send new link"}
           </button>
         </form>
         <a href="/login" className="gmpc-muted mt-4 block text-base">
@@ -162,9 +194,13 @@ export function ResetPasswordForm() {
 
   return (
     <form onSubmit={submitNewPassword} className="gmpc-card">
-      <h1 className="text-2xl font-bold">Set a new password</h1>
+      <h1 className="text-2xl font-bold">
+        {isInvite ? "Welcome to GMPC" : "Set a new password"}
+      </h1>
       <p className="gmpc-muted mt-2 text-base">
-        Choose a password of at least 6 characters.
+        {isInvite
+          ? "Set a password for your staff account to finish accepting the invite."
+          : "Choose a password of at least 6 characters."}
       </p>
 
       <div className="mt-6">
@@ -203,8 +239,24 @@ export function ResetPasswordForm() {
         className="gmpc-button gmpc-button-primary mt-6 w-full"
         disabled={busy}
       >
-        {busy ? "Updating…" : "Update password"}
+        {busy
+          ? "Updating…"
+          : isInvite
+            ? "Set password & finish"
+            : "Update password"}
       </button>
     </form>
   );
+}
+
+async function waitForSession(
+  supabase: ReturnType<typeof createClient>,
+  attempts = 8,
+) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) return data.session;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return null;
 }
