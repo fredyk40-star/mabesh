@@ -198,6 +198,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
                 MemberAvatar(
                   name: member.fullName,
                   photoPath: member.photoPath,
+                  photoUrl: member.photoUrl,
                   radius: 22,
                 ),
                 const SizedBox(width: 12),

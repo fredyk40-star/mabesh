@@ -1097,6 +1097,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 MemberAvatar(
                   name: member.fullName,
                   photoPath: member.photoPath,
+                  photoUrl: member.photoUrl,
                   radius: 22,
                 ),
                 const SizedBox(width: 12),

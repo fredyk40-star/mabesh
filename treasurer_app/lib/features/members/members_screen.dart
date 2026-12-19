@@ -401,6 +401,7 @@ class _MembersScreenState extends State<MembersScreen> {
                     MemberAvatar(
                       name: member.fullName,
                       photoPath: member.photoPath,
+                      photoUrl: member.photoUrl,
                       radius: 26,
                     ),
                     const SizedBox(width: 12),

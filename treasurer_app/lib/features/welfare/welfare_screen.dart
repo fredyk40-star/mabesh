@@ -323,6 +323,7 @@ class _WelfareScreenState extends State<WelfareScreen> {
           MemberAvatar(
             name: selected.fullName,
             photoPath: selected.photoPath,
+            photoUrl: selected.photoUrl,
             radius: 26,
           ),
           const SizedBox(width: 12),
@@ -500,6 +501,7 @@ class _WelfareScreenState extends State<WelfareScreen> {
                 MemberAvatar(
                   name: member.fullName,
                   photoPath: member.photoPath,
+                  photoUrl: member.photoUrl,
                   radius: 22,
                 ),
                 const SizedBox(width: 12),

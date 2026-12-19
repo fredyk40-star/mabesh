@@ -186,6 +186,7 @@ class _MemberPickerSheetState extends State<MemberPickerSheet> {
                 MemberAvatar(
                   name: member.fullName,
                   photoPath: member.photoPath,
+                  photoUrl: member.photoUrl,
                   radius: 22,
                 ),
                 const SizedBox(width: 12),

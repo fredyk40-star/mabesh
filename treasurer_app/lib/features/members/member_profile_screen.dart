@@ -291,6 +291,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 child: MemberAvatar(
                   name: member.fullName,
                   photoPath: member.photoPath,
+                  photoUrl: member.photoUrl,
                   radius: 36,
                 ),
               ),
