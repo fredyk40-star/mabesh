@@ -1311,3 +1311,39 @@ Web `/reset-password` (invite + recovery), `/login` redirects, `/volunteer` and 
 | `flutter build apk --debug --dart-define-from-file=.env` | PASS |
 | `adb devices` / install attempt | Only `c1cbbe5b` connected; previous install on this device failed with `INSTALL_FAILED_OLDER_SDK` (no compatible device connected now) |
 
+---
+
+## 2026-12-20 — Applied Claude web portal UI redesign
+
+### Summary
+- Applied Claude-provided redesign package (`files.zip` -> `gmpc_redesign.zip`) to `web_portal/` (UI-only files).
+- Replaced global styling/layout and redesigned home/register/volunteer/login/reset-password/oversight pages with shared header/footer and updated components.
+- Added new UI components: `SiteHeader.tsx`, `SiteFooter.tsx`, `Icons.tsx`.
+- Replaced `public/logo.png` with cropped/optimized logo asset from redesign package.
+- Kept redesign as-provided (no Supabase/env/logic changes). Preserved required-field validation logic in `RegistrationForm.tsx`; labels use asterisk markers via shared field component.
+
+### Files
+- `web_portal/src/app/globals.css`
+- `web_portal/src/app/layout.tsx`
+- `web_portal/src/app/page.tsx`
+- `web_portal/src/app/login/page.tsx`
+- `web_portal/src/app/register/page.tsx`
+- `web_portal/src/app/reset-password/page.tsx`
+- `web_portal/src/app/volunteer/page.tsx`
+- `web_portal/src/app/oversight/page.tsx`
+- `web_portal/src/components/Logo.tsx`
+- `web_portal/src/components/LoginForm.tsx`
+- `web_portal/src/components/RegistrationForm.tsx`
+- `web_portal/src/components/OversightDashboard.tsx`
+- `web_portal/src/components/SignOutButton.tsx`
+- `web_portal/src/components/Icons.tsx` (new)
+- `web_portal/src/components/SiteHeader.tsx` (new)
+- `web_portal/src/components/SiteFooter.tsx` (new)
+- `web_portal/public/logo.png`
+- `BUILD_LOG.md`
+
+### Commands
+| Command | Result |
+|---|---|
+| `npx --no-install tsc --noEmit -p tsconfig.json` (web_portal) | PASS |
+

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 
 export type MemberRow = {
@@ -63,8 +63,6 @@ export function OversightDashboard({
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<Tab>("overview");
-  const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
 
   const setting = settings.find((item) => item.year === year);
   const priorSetting = settings.find((item) => item.year === year - 1);
@@ -149,7 +147,7 @@ export function OversightDashboard({
 
   const progress = target > 0 ? Math.min(100, (collected / target) * 100) : 0;
 
-  const slides = [
+  const stats = [
     {
       label: "Collected",
       value: `GH₵ ${collected.toFixed(2)}`,
@@ -178,45 +176,40 @@ export function OversightDashboard({
     },
   ];
 
-  useEffect(() => {
-    if (paused) return;
-    const id = setInterval(() => {
-      setSlide((current) => (current + 1) % slides.length);
-    }, 3600);
-    return () => clearInterval(id);
-  }, [paused, slides.length]);
-
   return (
     <div className="w-full">
-      <div className="no-print flex flex-wrap items-center justify-between gap-4">
-        <div className="animate-fade-in">
-          <h1 className="text-2xl font-bold">Oversight Dashboard</h1>
+      <div className="no-print flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl sm:text-4xl">Oversight Dashboard</h1>
           <p className="gmpc-muted mt-1 text-base">
-            Read-only view · signed in as {role}
+            Read-only view. Signed in as {role}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {years.map((item) => (
-            <Link
-              key={item}
-              href={`/oversight?year=${item}`}
-              className={`gmpc-button ${
-                item === year ? "gmpc-button-primary" : "gmpc-button-outline"
-              }`}
-            >
-              {item}
-            </Link>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <nav aria-label="Welfare year" className="gmpc-segmented">
+            {years.map((item) => (
+              <Link
+                key={item}
+                href={`/oversight?year=${item}`}
+                aria-current={item === year ? "page" : undefined}
+                className={`gmpc-segment ${
+                  item === year ? "gmpc-segment-active" : ""
+                }`}
+              >
+                {item}
+              </Link>
+            ))}
+          </nav>
           <button
             type="button"
-            className="gmpc-button gmpc-button-accent"
+            className="gmpc-button gmpc-button-primary gmpc-button-sm"
             onClick={exportCsv}
           >
             Download CSV
           </button>
           <button
             type="button"
-            className="gmpc-button gmpc-button-outline"
+            className="gmpc-button gmpc-button-outline gmpc-button-sm"
             onClick={() => window.print()}
           >
             Print / PDF
@@ -224,59 +217,25 @@ export function OversightDashboard({
         </div>
       </div>
 
-      {notice && <p className="gmpc-muted no-print mt-3">{notice}</p>}
+      {notice && (
+        <p className="gmpc-muted no-print mt-3" role="status">
+          {notice}
+        </p>
+      )}
 
-      {/* Slideshow carousel of key metrics */}
-      <div
-        className="no-print mt-6 overflow-hidden rounded-2xl border border-gmpc-border bg-gmpc-surface p-4 sm:p-6"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold uppercase tracking-wide text-gmpc-muted">
-            Highlights
-          </p>
-          <div className="flex gap-2">
-            {slides.map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                aria-label={`Show slide ${index + 1}`}
-                className={`gmpc-carousel-dot ${
-                  index === slide ? "gmpc-carousel-dot-active" : ""
-                }`}
-                onClick={() => setSlide(index)}
-              />
-            ))}
+      {/* Key numbers, all visible at once */}
+      <div className="no-print mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((item) => (
+          <div key={item.label} className="gmpc-stat">
+            <p className="gmpc-stat-label">{item.label}</p>
+            <p className={`gmpc-stat-value ${item.tone}`}>{item.value}</p>
+            <p className="gmpc-stat-sub">{item.sub}</p>
           </div>
-        </div>
-        <div className="relative mt-3 min-h-[96px]">
-          {slides.map((item, index) => (
-            <div
-              key={item.label}
-              className={`absolute inset-0 flex flex-col justify-center transition-all duration-500 ${
-                index === slide
-                  ? "translate-x-0 opacity-100"
-                  : index < slide
-                    ? "-translate-x-6 opacity-0"
-                    : "translate-x-6 opacity-0"
-              }`}
-              aria-hidden={index !== slide}
-            >
-              <p className="text-base font-semibold text-gmpc-muted">
-                {item.label}
-              </p>
-              <p className={`mt-1 text-3xl font-bold ${item.tone}`}>
-                {item.value}
-              </p>
-              <p className="gmpc-muted mt-1 text-sm">{item.sub}</p>
-            </div>
-          ))}
-        </div>
+        ))}
       </div>
 
       {/* Progress */}
-      <div className="no-print mt-5 gmpc-card gmpc-card-hover">
+      <div className="no-print mt-5 gmpc-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-semibold">Collection progress</p>
           <p className="gmpc-muted text-sm">{progress.toFixed(0)}%</p>
@@ -288,7 +247,7 @@ export function OversightDashboard({
           {months.map((month, index) => (
             <div
               key={month}
-              className="flex items-center justify-between rounded-lg border border-gmpc-border bg-white px-3 py-2 text-sm transition hover:border-gmpc-accent"
+              className="flex items-center justify-between rounded-lg border border-gmpc-border bg-gmpc-surface px-3 py-2 text-sm"
             >
               <span className="font-medium">{month}</span>
               <span className="gmpc-muted">{monthPaidCount(index + 1)} paid</span>
@@ -298,7 +257,7 @@ export function OversightDashboard({
       </div>
 
       {/* Tabs */}
-      <div className="no-print mt-6 flex flex-wrap gap-2">
+      <div className="no-print mt-6 flex flex-wrap gap-1 border-b border-gmpc-border">
         {(
           [
             { id: "overview", label: "Overview" },
@@ -320,7 +279,7 @@ export function OversightDashboard({
       <div className="mt-4">
         {tab === "overview" && (
           <div key="overview" className="animate-fade-in grid gap-4 md:grid-cols-2">
-            <div className="gmpc-card gmpc-card-hover">
+            <div className="gmpc-card">
               <h2 className="text-lg font-semibold">Quick summary</h2>
               <ul className="mt-3 space-y-2 text-base">
                 <li className="flex items-center justify-between">
@@ -349,7 +308,7 @@ export function OversightDashboard({
                 </li>
               </ul>
             </div>
-            <div className="gmpc-card gmpc-card-hover">
+            <div className="gmpc-card">
               <h2 className="text-lg font-semibold">Top members by paid months</h2>
               <ul className="mt-3 space-y-2">
                 {members
@@ -362,7 +321,7 @@ export function OversightDashboard({
                   .map(({ member, count }) => (
                     <li
                       key={member.id}
-                      className="flex items-center justify-between rounded-lg border border-gmpc-border bg-white px-3 py-2 transition hover:border-gmpc-accent"
+                      className="flex items-center justify-between rounded-lg border border-gmpc-border bg-gmpc-surface px-3 py-2"
                     >
                       <span className="truncate font-medium">
                         {member.full_name}
@@ -404,7 +363,7 @@ export function OversightDashboard({
               <table className="gmpc-table">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 z-10 min-w-40 bg-gmpc-surface">
+                    <th className="sticky left-0 z-10 min-w-40 bg-white">
                       Member
                     </th>
                     <th>Code</th>
@@ -424,12 +383,13 @@ export function OversightDashboard({
                     return (
                       <tr
                         key={member.id}
-                        className="transition hover:bg-white/60"
                       >
-                        <td className="sticky left-0 z-10 bg-gmpc-surface font-semibold">
+                        <td className="sticky left-0 z-10 bg-white font-semibold">
                           {member.full_name}
                         </td>
-                        <td>{member.member_code ?? "Pending ID"}</td>
+                        <td className="whitespace-nowrap">
+                          {member.member_code ?? "Pending ID"}
+                        </td>
                         <td>{member.group_name ?? "—"}</td>
                         <td
                           className={
@@ -446,11 +406,23 @@ export function OversightDashboard({
                           );
                           return (
                             <td key={month}>
-                              {entry?.status === "paid"
-                                ? "✓"
-                                : entry?.status === "voided"
-                                  ? "V"
-                                  : "—"}
+                              {entry?.status === "paid" ? (
+                                <span
+                                  className="font-bold text-green-700"
+                                  title="Paid"
+                                >
+                                  ✓
+                                </span>
+                              ) : entry?.status === "voided" ? (
+                                <span
+                                  className="font-bold text-amber-700"
+                                  title="Voided"
+                                >
+                                  V
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
                             </td>
                           );
                         })}
@@ -460,7 +432,7 @@ export function OversightDashboard({
                 </tbody>
                 <tfoot>
                   <tr className="font-semibold">
-                    <td className="sticky left-0 z-10 bg-gmpc-surface">
+                    <td className="sticky left-0 z-10 bg-white">
                       Paid this month
                     </td>
                     <td colSpan={3} />
@@ -483,7 +455,7 @@ export function OversightDashboard({
                 return (
                   <div
                     key={member.id}
-                    className="gmpc-card gmpc-card-hover p-4"
+                    className="gmpc-card p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate font-semibold">
@@ -534,7 +506,6 @@ export function OversightDashboard({
                   {audit.map((item) => (
                     <tr
                       key={item.id}
-                      className="transition hover:bg-white/60"
                     >
                       <td>{nameFor(item.member_id)}</td>
                       <td>{months[item.month - 1] ?? item.month}</td>
@@ -553,7 +524,7 @@ export function OversightDashboard({
             </div>
             <div className="mt-3 grid gap-3 sm:hidden">
               {audit.map((item) => (
-                <div key={item.id} className="gmpc-card gmpc-card-hover p-4">
+                <div key={item.id} className="gmpc-card p-4">
                   <p className="font-semibold">{nameFor(item.member_id)}</p>
                   <p className="gmpc-muted mt-1 text-sm">
                     {months[item.month - 1] ?? item.month} · {item.void_reason ?? "—"}

@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Logo } from "@/components/Logo";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { SignOutButton } from "@/components/SignOutButton";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 import { hasProfileFields } from "@/lib/supabase/capabilities";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentRole } from "@/lib/supabase/roles";
@@ -27,52 +27,37 @@ export default async function VolunteerPage() {
   if (role !== "volunteer") redirect("/oversight");
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
-      <div className="no-print flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4 animate-fade-in">
-          <Logo height={60} />
-          <div>
-            <h1 className="text-2xl font-bold">Volunteer Desk</h1>
-            <p className="gmpc-muted text-base">Fast member registration</p>
-          </div>
-        </div>
+    <>
+      <SiteHeader width="max-w-3xl">
         <SignOutButton />
-      </div>
+      </SiteHeader>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
+        <div className="no-print">
+          <h1 className="text-3xl sm:text-4xl">Volunteer Desk</h1>
+          <p className="gmpc-muted mt-1 text-lg">Fast member registration</p>
+        </div>
 
-      <div className="no-print mt-6 grid gap-4 sm:grid-cols-3">
-        {[
-          { label: "Step 1", text: "Enter name & phone" },
-          { label: "Step 2", text: "Pick group" },
-          { label: "Step 3", text: "Save & share code" },
-        ].map((item, index) => (
-          <div
-            key={item.label}
-            className="gmpc-card gmpc-card-hover animate-fade-in text-center"
-            style={{ animationDelay: `${index * 80}ms` }}
-          >
-            <p className="text-sm font-semibold text-gmpc-primary">
-              {item.label}
-            </p>
-            <p className="gmpc-muted mt-1 text-sm">{item.text}</p>
-          </div>
-        ))}
-      </div>
+        <ol className="gmpc-steps no-print mt-6">
+          {["Enter name & phone", "Pick group", "Save & share code"].map(
+            (text, index) => (
+              <li key={text}>
+                <span className="gmpc-step-number">{index + 1}</span>
+                <span className="text-base">{text}</span>
+              </li>
+            ),
+          )}
+        </ol>
 
-      <p className="gmpc-muted mt-6 text-base">
-        Enter the member’s details from their keypad phone. Volunteers cannot
-        see payments, arrears or balances.
-      </p>
+        <p className="gmpc-muted mt-6 text-base">
+          Enter the member’s details from their keypad phone. Volunteers cannot
+          see payments, arrears or balances.
+        </p>
 
-      <div className="mt-5 animate-slide-in">
-        <RegistrationForm mode="volunteer" extendedReady={extendedReady} />
-      </div>
-
-      <Link
-        href="/"
-        className="gmpc-muted mt-6 inline-flex items-center gap-2 text-base transition hover:text-gmpc-primary"
-      >
-        ← Back to GMPC home
-      </Link>
-    </main>
+        <div className="mt-5">
+          <RegistrationForm mode="volunteer" extendedReady={extendedReady} />
+        </div>
+      </main>
+      <SiteFooter width="max-w-3xl" />
+    </>
   );
 }

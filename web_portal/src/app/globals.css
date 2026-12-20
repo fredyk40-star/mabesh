@@ -1,58 +1,166 @@
 @import "tailwindcss";
 
+/*
+  GMPC design tokens.
+  Blue comes from the logo; gold is used sparingly for the single main action
+  on a screen; the page sits on a cool paper tint so white cards stand out.
+*/
 :root {
   --gmpc-bg: #ffffff;
-  --gmpc-surface: #f8fafc;
+  --gmpc-surface: #f3f6fb;
   --gmpc-primary: #0b4dbb;
-  --gmpc-accent: #1e88e5;
-  --gmpc-ink: #0f172a;
-  --gmpc-muted: #475569;
-  --gmpc-border: #e2e8f0;
+  --gmpc-primary-dark: #083a8f;
+  --gmpc-deep: #06307a;
+  --gmpc-accent: #1670c2;
+  --gmpc-sky: #3b9ad9;
+  --gmpc-ink: #0b1b33;
+  --gmpc-muted: #4a5b73;
+  --gmpc-border: #dbe3ef;
+  --gmpc-border-strong: #b9c7dc;
+  --gmpc-gold: #e0a93b;
+  --gmpc-gold-dark: #c8932a;
+  --gmpc-success: #15803d;
+  --gmpc-danger: #b42318;
 }
 
 @theme inline {
   --color-gmpc-bg: var(--gmpc-bg);
   --color-gmpc-surface: var(--gmpc-surface);
   --color-gmpc-primary: var(--gmpc-primary);
+  --color-gmpc-primary-dark: var(--gmpc-primary-dark);
+  --color-gmpc-deep: var(--gmpc-deep);
   --color-gmpc-accent: var(--gmpc-accent);
+  --color-gmpc-sky: var(--gmpc-sky);
   --color-gmpc-ink: var(--gmpc-ink);
   --color-gmpc-muted: var(--gmpc-muted);
   --color-gmpc-border: var(--gmpc-border);
+  --color-gmpc-gold: var(--gmpc-gold);
+  --color-gmpc-success: var(--gmpc-success);
 }
 
 html {
-  background: var(--gmpc-bg);
+  background: var(--gmpc-surface);
   color: var(--gmpc-ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial,
-    sans-serif;
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Arial, sans-serif;
   font-size: 18px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--gmpc-bg);
+  background: var(--gmpc-surface);
   color: var(--gmpc-ink);
 }
 
-.gmpc-card {
-  background: var(--gmpc-surface);
-  border: 1px solid var(--gmpc-border);
-  border-radius: 16px;
-  padding: 24px;
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+/* Headings carry the personality: a warm serif over a plain, legible UI face. */
+h1,
+.gmpc-display {
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.12;
 }
 
-.gmpc-card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
-  border-color: var(--gmpc-accent);
+/* In the base layer so Tailwind utilities (text-gmpc-ink, etc.) can override it. */
+@layer base {
+  a {
+    color: var(--gmpc-primary);
+    text-underline-offset: 3px;
+  }
 }
+
+/* Visible keyboard focus everywhere (buttons had none before). */
+:focus-visible {
+  outline: 3px solid var(--gmpc-sky);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- Surfaces ---------- */
+
+.gmpc-card {
+  background: var(--gmpc-bg);
+  border: 1px solid var(--gmpc-border);
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 1px 2px rgba(11, 27, 51, 0.04), 0 8px 24px rgba(11, 27, 51, 0.05);
+}
+
+/* Only for cards that are real links or buttons. */
+.gmpc-card-hover {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.gmpc-card-hover:hover {
+  border-color: var(--gmpc-border-strong);
+}
+
+.gmpc-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 32px 24px;
+  border-radius: 28px;
+  color: #ffffff;
+  background:
+    radial-gradient(900px 400px at 100% 0%, rgba(59, 154, 217, 0.55), transparent 60%),
+    linear-gradient(135deg, #052a6b 0%, #0b4dbb 60%, #1670c2 100%);
+}
+
+.gmpc-hero a.gmpc-button {
+  text-decoration: none;
+}
+
+.gmpc-hero-logo {
+  display: none;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 26px;
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 18px 40px rgba(2, 20, 56, 0.35);
+}
+
+.gmpc-link-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  background: var(--gmpc-bg);
+  border: 1px solid var(--gmpc-border);
+  border-radius: 16px;
+  color: var(--gmpc-ink);
+  text-decoration: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.gmpc-link-row:hover {
+  border-color: var(--gmpc-primary);
+  box-shadow: 0 6px 18px rgba(11, 77, 187, 0.1);
+}
+
+.gmpc-icon-tile {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(11, 77, 187, 0.09);
+  color: var(--gmpc-primary);
+}
+
+/* ---------- Motion ---------- */
 
 @keyframes gmpcFadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -63,7 +171,7 @@ body {
 @keyframes gmpcSlideIn {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(12px);
   }
   to {
     opacity: 1;
@@ -82,65 +190,13 @@ body {
 }
 
 .animate-fade-in {
-  animation: gmpcFadeIn 320ms ease-out both;
+  animation: gmpcFadeIn 240ms ease-out both;
 }
-
 .animate-slide-in {
-  animation: gmpcSlideIn 320ms ease-out both;
+  animation: gmpcSlideIn 240ms ease-out both;
 }
-
 .animate-pulse-soft {
   animation: gmpcPulse 2.4s ease-in-out infinite;
-}
-
-.gmpc-progress {
-  height: 10px;
-  border-radius: 999px;
-  background: var(--gmpc-border);
-  overflow: hidden;
-}
-
-.gmpc-progress > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--gmpc-primary), var(--gmpc-accent));
-  transition: width 600ms ease;
-}
-
-.gmpc-tab {
-  position: relative;
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-weight: 600;
-  color: var(--gmpc-muted);
-  transition: color 150ms ease, background 150ms ease;
-}
-
-.gmpc-tab:hover {
-  color: var(--gmpc-ink);
-  background: rgba(11, 77, 187, 0.06);
-}
-
-.gmpc-tab-active {
-  color: var(--gmpc-primary);
-  background: rgba(11, 77, 187, 0.1);
-}
-
-.gmpc-carousel-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--gmpc-border);
-  transition: width 200ms ease, background 200ms ease;
-  cursor: pointer;
-  border: none;
-  padding: 0;
-}
-
-.gmpc-carousel-dot-active {
-  width: 24px;
-  background: var(--gmpc-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -151,17 +207,131 @@ body {
   }
   .gmpc-card,
   .gmpc-button,
+  .gmpc-link-row,
   .gmpc-progress > span {
     transition: none;
   }
 }
 
+/* ---------- Progress, tabs, segmented control ---------- */
+
+.gmpc-progress {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--gmpc-border);
+  overflow: hidden;
+}
+
+.gmpc-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gmpc-primary), var(--gmpc-sky));
+  transition: width 600ms ease;
+}
+
+.gmpc-tab {
+  position: relative;
+  padding: 12px 18px;
+  border-radius: 10px 10px 0 0;
+  font-weight: 600;
+  color: var(--gmpc-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: color 150ms ease, background 150ms ease;
+}
+.gmpc-tab:hover {
+  color: var(--gmpc-ink);
+  background: rgba(11, 77, 187, 0.06);
+}
+.gmpc-tab-active {
+  color: var(--gmpc-primary);
+  background: transparent;
+  box-shadow: inset 0 -3px 0 var(--gmpc-primary);
+}
+.gmpc-tab-active:hover {
+  background: rgba(11, 77, 187, 0.06);
+}
+
+.gmpc-segmented {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--gmpc-bg);
+  border: 1px solid var(--gmpc-border);
+  border-radius: 14px;
+}
+.gmpc-segment {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  color: var(--gmpc-muted);
+  text-decoration: none;
+}
+.gmpc-segment:hover {
+  background: var(--gmpc-surface);
+  color: var(--gmpc-ink);
+}
+.gmpc-segment-active,
+.gmpc-segment-active:hover {
+  background: var(--gmpc-primary);
+  color: #ffffff;
+}
+
+/* ---------- Dashboard stats ---------- */
+
+.gmpc-stat {
+  background: var(--gmpc-bg);
+  border: 1px solid var(--gmpc-border);
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+.gmpc-stat-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--gmpc-muted);
+}
+.gmpc-stat-value {
+  margin-top: 4px;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.gmpc-stat-sub {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  color: var(--gmpc-muted);
+}
+
+/* ---------- Forms ---------- */
+
 .gmpc-label {
   display: block;
   font-size: 1rem;
   font-weight: 600;
+  color: var(--gmpc-ink);
+  margin-bottom: 6px;
+}
+.gmpc-label .gmpc-req {
+  color: var(--gmpc-danger);
+  margin-left: 2px;
+}
+.gmpc-label .gmpc-opt {
+  margin-left: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--gmpc-muted);
-  margin-bottom: 8px;
+}
+
+.gmpc-hint {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--gmpc-muted);
 }
 
 .gmpc-input {
@@ -171,15 +341,165 @@ body {
   font-size: 1.125rem;
   color: var(--gmpc-ink);
   background: var(--gmpc-bg);
-  border: 1px solid var(--gmpc-border);
+  border: 1.5px solid var(--gmpc-border-strong);
   border-radius: 12px;
   outline: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
-
+.gmpc-input::placeholder {
+  color: #8393ab;
+}
+.gmpc-input:hover {
+  border-color: #8fa4c4;
+}
 .gmpc-input:focus {
   border-color: var(--gmpc-primary);
-  box-shadow: 0 0 0 2px rgba(11, 77, 187, 0.18);
+  box-shadow: 0 0 0 4px rgba(11, 77, 187, 0.16);
 }
+.gmpc-input-with-action {
+  padding-right: 92px;
+}
+select.gmpc-input {
+  appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%234a5b73' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+.gmpc-form-section + .gmpc-form-section {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--gmpc-border);
+}
+.gmpc-details + .gmpc-form-section {
+  margin-top: 28px;
+}
+.gmpc-form-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.gmpc-form-grid {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+@media (min-width: 640px) {
+  .gmpc-form-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gmpc-span-2 {
+    grid-column: span 2 / span 2;
+  }
+}
+
+.gmpc-details {
+  margin-top: 32px;
+  border: 1px solid var(--gmpc-border);
+  border-radius: 16px;
+  background: var(--gmpc-surface);
+}
+.gmpc-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.gmpc-details > summary::-webkit-details-marker {
+  display: none;
+}
+.gmpc-details > summary .gmpc-chevron {
+  transition: transform 180ms ease;
+}
+.gmpc-details[open] > summary .gmpc-chevron {
+  transform: rotate(180deg);
+}
+.gmpc-details-body {
+  padding: 4px 20px 22px;
+}
+
+.gmpc-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  cursor: pointer;
+  background: var(--gmpc-bg);
+  border: 1.5px solid var(--gmpc-border-strong);
+  border-radius: 14px;
+}
+.gmpc-check:has(input:checked) {
+  border-color: var(--gmpc-primary);
+  background: rgba(11, 77, 187, 0.04);
+}
+
+.gmpc-success {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding: 20px;
+  background: #f0fdf4;
+  border: 1px solid #a7e3bd;
+  border-radius: 16px;
+}
+.gmpc-code {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.6rem, 8vw, 2rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap; /* never split the member code across lines */
+  color: var(--gmpc-primary-dark);
+}
+
+.gmpc-notice {
+  padding: 16px;
+  background: #fffbeb;
+  border: 1px solid #f3d27a;
+  border-radius: 14px;
+  color: #5c3d06;
+}
+
+.gmpc-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .gmpc-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.gmpc-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--gmpc-bg);
+  border: 1px solid var(--gmpc-border);
+  border-radius: 14px;
+  font-weight: 600;
+}
+.gmpc-step-number {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--gmpc-primary);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* ---------- Buttons ---------- */
 
 .gmpc-button {
   display: inline-flex;
@@ -189,36 +509,62 @@ body {
   min-height: 52px;
   padding: 12px 24px;
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 650;
+  line-height: 1.2;
   border-radius: 12px;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   cursor: pointer;
-  transition: filter 120ms ease;
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease,
+    box-shadow 120ms ease, transform 80ms ease;
 }
-
-.gmpc-button:hover:not(:disabled) {
-  filter: brightness(0.96);
+.gmpc-button:active:not(:disabled) {
+  transform: translateY(1px);
 }
-
 .gmpc-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+.gmpc-button-sm {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 1rem;
 }
 
 .gmpc-button-primary {
   background: var(--gmpc-primary);
   color: #ffffff;
+  box-shadow: 0 2px 0 var(--gmpc-primary-dark);
+}
+.gmpc-button-primary:hover:not(:disabled) {
+  background: var(--gmpc-primary-dark);
 }
 
 .gmpc-button-accent {
   background: var(--gmpc-accent);
   color: #ffffff;
 }
+.gmpc-button-accent:hover:not(:disabled) {
+  background: var(--gmpc-primary);
+}
+
+.gmpc-button-gold {
+  background: var(--gmpc-gold);
+  color: var(--gmpc-ink);
+  box-shadow: 0 2px 0 var(--gmpc-gold-dark);
+}
+.gmpc-button-gold:hover:not(:disabled) {
+  background: #eab94f;
+}
 
 .gmpc-button-outline {
   background: var(--gmpc-bg);
   color: var(--gmpc-primary);
-  border-color: var(--gmpc-border);
+  border-color: var(--gmpc-border-strong);
+}
+.gmpc-button-outline:hover:not(:disabled) {
+  border-color: var(--gmpc-primary);
+  background: rgba(11, 77, 187, 0.04);
 }
 
 .gmpc-chip {
@@ -236,10 +582,16 @@ body {
 }
 
 .gmpc-error {
-  color: #dc2626;
+  padding: 12px 14px;
+  background: #fef3f2;
+  border: 1px solid #f5b8b2;
+  border-radius: 12px;
+  color: var(--gmpc-danger);
   font-size: 1rem;
   font-weight: 600;
 }
+
+/* ---------- Tables ---------- */
 
 table.gmpc-table {
   width: 100%;
@@ -256,12 +608,30 @@ table.gmpc-table td {
 
 table.gmpc-table th {
   color: var(--gmpc-muted);
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 650;
+  background: var(--gmpc-bg);
+}
+
+table.gmpc-table tbody tr:hover td {
+  background: var(--gmpc-surface);
+}
+
+@media (min-width: 768px) {
+  .gmpc-hero {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 56px 56px;
+  }
+  .gmpc-hero-logo {
+    display: flex;
+  }
 }
 
 @media (max-width: 640px) {
   .gmpc-card {
-    padding: 16px;
+    padding: 18px;
   }
   html {
     font-size: 17px;
@@ -273,12 +643,14 @@ table.gmpc-table th {
     display: none !important;
   }
 
+  html,
   body {
     background: #ffffff;
   }
 
   .gmpc-card {
     border: none;
+    box-shadow: none;
     padding: 0;
   }
 

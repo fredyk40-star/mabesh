@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MEMBER_GROUPS, OTHER_GROUP } from "@/lib/memberGroups";
 import {
@@ -12,6 +12,7 @@ import {
   validateEmailField,
   validateGhanaPhone,
 } from "@/lib/memberValidation";
+import { CheckCircleIcon, ChevronDownIcon } from "@/components/Icons";
 import { createClient } from "@/lib/supabase/client";
 
 /// Reduces a phone photo to a ~400px JPEG (typically 30–50 KB) in the
@@ -33,6 +34,42 @@ async function compressAvatar(file: File): Promise<Blob> {
   );
   if (!blob) throw new Error("Could not compress the photo");
   return blob;
+}
+
+/// A label, its control and an optional hint. `required` shows a red asterisk;
+/// `optional` shows a quiet "optional" tag, so people can see what to skip.
+function Field({
+  id,
+  label,
+  required,
+  optional,
+  hint,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  optional?: boolean;
+  hint?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <label className="gmpc-label" htmlFor={id}>
+        {label}
+        {required && (
+          <span className="gmpc-req" aria-hidden="true">
+            *
+          </span>
+        )}
+        {optional && <span className="gmpc-opt">optional</span>}
+      </label>
+      {children}
+      {hint && <p className="gmpc-hint">{hint}</p>}
+    </div>
+  );
 }
 
 export function RegistrationForm({
@@ -297,371 +334,387 @@ export function RegistrationForm({
     }
   }
 
+  const isPublic = mode === "public";
+
+  // The form clears itself after saving. On a phone the confirmation sits above
+  // the fold, so bring it into view instead of leaving an empty form.
+  const successRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (code) {
+      successRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [code]);
+
   return (
     <form onSubmit={submit} className="gmpc-card w-full">
-      <h1 className="text-2xl font-bold">
-        {mode === "public" ? "Register as a Member" : "Register a Member"}
-      </h1>
-      <p className="gmpc-muted mt-2 text-base">
-        {mode === "public"
-          ? "Add your details to the GMPC welfare scheme."
-          : "Fast registration from the volunteer desk."}
-      </p>
-
       {code && (
-        <div className="gmpc-card mt-5 border-gmpc-accent bg-white">
-          <p className="text-lg font-semibold">
-            {mode === "public"
-              ? "Registration received"
-              : "Member registered"}
-          </p>
-          <p className="mt-1 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">
-            Status: Pending approval
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <p className="text-2xl font-bold text-gmpc-primary">
-              {code.startsWith("GMPC-") ? code : `GMPC ${code}`}
+        <div ref={successRef} className="gmpc-success scroll-mt-4" role="status">
+          <CheckCircleIcon
+            width={32}
+            height={32}
+            className="mt-0.5 shrink-0 text-gmpc-success"
+          />
+          <div className="min-w-0">
+            <p className="text-lg font-bold">
+              {isPublic ? "Registration received" : "Member registered"}
             </p>
-            {code.startsWith("GMPC-") && (
-              <button
-                type="button"
-                className="gmpc-button gmpc-button-outline"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(code);
-                  setCopied(true);
-                }}
-              >
-                {copied ? "Copied" : "Copy code"}
-              </button>
-            )}
+            <p className="mt-1 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">
+              Status: Pending approval
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <p className="gmpc-code">
+                {code.startsWith("GMPC-") ? code : `GMPC ${code}`}
+              </p>
+              {code.startsWith("GMPC-") && (
+                <button
+                  type="button"
+                  className="gmpc-button gmpc-button-outline gmpc-button-sm"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(code);
+                    setCopied(true);
+                  }}
+                >
+                  {copied ? "Copied" : "Copy code"}
+                </button>
+              )}
+            </div>
+            <p className="gmpc-muted mt-2 text-base">
+              Keep this code. The treasurer will review and approve the
+              registration; payments will be recorded against it.
+            </p>
           </div>
-          <p className="gmpc-muted mt-2 text-base">
-            Keep this code. The treasurer will review and approve the
-            registration; payments will be recorded against it.
-          </p>
         </div>
       )}
 
-      <div className="mt-6">
-        <label className="gmpc-label" htmlFor="fullName">
-          Full name *
-        </label>
-        <input
-          id="fullName"
-          className="gmpc-input"
-          required
-          value={fullName}
-          onChange={(event) => setFullName(event.target.value)}
-        />
-      </div>
+      <section className="gmpc-form-section">
+        <h2 className="gmpc-form-title">
+          {isPublic ? "Your details" : "Member details"}
+        </h2>
+        <div className="gmpc-form-grid gmpc-form-grid-2">
+          <Field
+            id="fullName"
+            label="Full name"
+            required
+            className="gmpc-span-2"
+          >
+            <input
+              id="fullName"
+              className="gmpc-input"
+              required
+              autoComplete={isPublic ? "name" : "off"}
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+            />
+          </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="phone">
-          Phone number *
-        </label>
-        <input
-          id="phone"
-          className="gmpc-input"
-          type="tel"
-          inputMode="tel"
-          required
-          placeholder="024 123 4567"
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-        />
-        <p className="gmpc-muted mt-2 text-sm">
-          Use a Ghana number like 024 123 4567 or +233 24 123 4567.
-        </p>
-      </div>
+          <Field
+            id="phone"
+            label="Phone number"
+            required
+            hint="Use a Ghana number like 024 123 4567 or +233 24 123 4567."
+          >
+            <input
+              id="phone"
+              className="gmpc-input"
+              type="tel"
+              inputMode="tel"
+              required
+              placeholder="024 123 4567"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+            />
+          </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="groupName">
-          Group name *
-        </label>
-        <select
-          id="groupName"
-          className="gmpc-input"
-          required
-          value={groupChoice}
-          onChange={(event) => setGroupChoice(event.target.value)}
-        >
-          <option value="">Select group</option>
-          {MEMBER_GROUPS.map((group) => (
-            <option key={group} value={group}>
-              {group}
-            </option>
-          ))}
-          <option value={OTHER_GROUP}>{OTHER_GROUP}</option>
-        </select>
-        {groupChoice === OTHER_GROUP && (
-          <input
-            className="gmpc-input mt-3"
-            aria-label="Enter group name"
-            placeholder="Enter group name"
-            value={customGroup}
-            onChange={(event) => setCustomGroup(event.target.value)}
-          />
-        )}
-      </div>
+          <Field id="groupName" label="Group name" required>
+            <select
+              id="groupName"
+              className="gmpc-input"
+              required
+              value={groupChoice}
+              onChange={(event) => setGroupChoice(event.target.value)}
+            >
+              <option value="">Select group</option>
+              {MEMBER_GROUPS.map((group) => (
+                <option key={group} value={group}>
+                  {group}
+                </option>
+              ))}
+              <option value={OTHER_GROUP}>{OTHER_GROUP}</option>
+            </select>
+            {groupChoice === OTHER_GROUP && (
+              <input
+                className="gmpc-input mt-3"
+                aria-label="Enter group name"
+                placeholder="Enter group name"
+                value={customGroup}
+                onChange={(event) => setCustomGroup(event.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+      </section>
 
       {extendedReady && (
         <details
-          className="mt-4 rounded-xl border border-gmpc-border bg-white p-4 open:shadow-sm"
+          className="gmpc-details"
           open={detailsOpen}
           onToggle={(event) =>
             setDetailsOpen((event.target as HTMLDetailsElement).open)
           }
         >
-          <summary className="cursor-pointer select-none text-lg font-semibold text-gmpc-primary">
-            More details
+          <summary>
+            <span>
+              <span className="block text-lg font-bold text-gmpc-primary">
+                More details
+              </span>
+              <span className="gmpc-muted block text-sm">
+                Fields marked * are required.
+              </span>
+            </span>
+            <ChevronDownIcon className="gmpc-chevron gmpc-muted shrink-0" />
           </summary>
-          <p className="gmpc-muted mt-2 text-sm">
-            Fields marked * are required.
-          </p>
-          <div className="mt-4">
-            <label className="gmpc-label" htmlFor="email">
-          Email (optional)
-        </label>
-        <input
-          id="email"
-          className="gmpc-input"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </div>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="gender">
-          Gender *
-        </label>
-        <select
-          id="gender"
-          className="gmpc-input"
-          required
-          value={gender}
-          onChange={(event) => setGender(event.target.value)}
-        >
-          <option value="">Select gender</option>
-          {GENDER_OPTIONS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </div>
+          <div className="gmpc-details-body">
+            <div className="gmpc-form-grid gmpc-form-grid-2">
+              <Field id="gender" label="Gender" required>
+                <select
+                  id="gender"
+                  className="gmpc-input"
+                  required
+                  value={gender}
+                  onChange={(event) => setGender(event.target.value)}
+                >
+                  <option value="">Select gender</option>
+                  {GENDER_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="dateOfBirth">
-          Date of birth (optional)
-        </label>
-        <input
-          id="dateOfBirth"
-          className="gmpc-input"
-          type="date"
-          max={maxDate}
-          value={dateOfBirth}
-          onChange={(event) => setDateOfBirth(event.target.value)}
-        />
-      </div>
+              <Field id="dateOfBirth" label="Date of birth" optional>
+                <input
+                  id="dateOfBirth"
+                  className="gmpc-input"
+                  type="date"
+                  max={maxDate}
+                  value={dateOfBirth}
+                  onChange={(event) => setDateOfBirth(event.target.value)}
+                />
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="residentialAddress">
-          Residential address / town *
-        </label>
-        <input
-          id="residentialAddress"
-          className="gmpc-input"
-          required
-          autoComplete="street-address"
-          value={residentialAddress}
-          onChange={(event) => setResidentialAddress(event.target.value)}
-        />
-      </div>
+              <Field
+                id="residentialAddress"
+                label="Residential address / town"
+                required
+                className="gmpc-span-2"
+              >
+                <input
+                  id="residentialAddress"
+                  className="gmpc-input"
+                  required
+                  autoComplete="street-address"
+                  value={residentialAddress}
+                  onChange={(event) => setResidentialAddress(event.target.value)}
+                />
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="emergencyContactName">
-          Emergency contact name (optional)
-        </label>
-        <input
-          id="emergencyContactName"
-          className="gmpc-input"
-          value={emergencyContactName}
-          onChange={(event) => setEmergencyContactName(event.target.value)}
-        />
-      </div>
+              <Field id="email" label="Email" optional className="gmpc-span-2">
+                <input
+                  id="email"
+                  className="gmpc-input"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="emergencyContactPhone">
-          Emergency contact phone (optional)
-        </label>
-        <input
-          id="emergencyContactPhone"
-          className="gmpc-input"
-          type="tel"
-          inputMode="tel"
-          placeholder="024 123 4567"
-          value={emergencyContactPhone}
-          onChange={(event) => setEmergencyContactPhone(event.target.value)}
-        />
-      </div>
+              <Field
+                id="emergencyContactName"
+                label="Emergency contact name"
+                optional
+              >
+                <input
+                  id="emergencyContactName"
+                  className="gmpc-input"
+                  value={emergencyContactName}
+                  onChange={(event) =>
+                    setEmergencyContactName(event.target.value)
+                  }
+                />
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="membershipStartDate">
-          Membership start date (optional)
-        </label>
-        <input
-          id="membershipStartDate"
-          className="gmpc-input"
-          type="date"
-          max={maxDate}
-          value={membershipStartDate}
-          onChange={(event) => setMembershipStartDate(event.target.value)}
-        />
-      </div>
+              <Field
+                id="emergencyContactPhone"
+                label="Emergency contact phone"
+                optional
+              >
+                <input
+                  id="emergencyContactPhone"
+                  className="gmpc-input"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="024 123 4567"
+                  value={emergencyContactPhone}
+                  onChange={(event) =>
+                    setEmergencyContactPhone(event.target.value)
+                  }
+                />
+              </Field>
 
-      <h2 className="mt-8 text-xl font-semibold">Additional details (optional)</h2>
+              <Field
+                id="membershipStartDate"
+                label="Membership start date"
+                optional
+              >
+                <input
+                  id="membershipStartDate"
+                  className="gmpc-input"
+                  type="date"
+                  max={maxDate}
+                  value={membershipStartDate}
+                  onChange={(event) =>
+                    setMembershipStartDate(event.target.value)
+                  }
+                />
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="occupation">
-          Occupation
-        </label>
-        <input
-          id="occupation"
-          className="gmpc-input"
-          value={occupation}
-          onChange={(event) => setOccupation(event.target.value)}
-        />
-      </div>
+              <Field id="membershipType" label="Membership type" required>
+                <select
+                  id="membershipType"
+                  className="gmpc-input"
+                  required
+                  value={membershipType}
+                  onChange={(event) => setMembershipType(event.target.value)}
+                >
+                  {MEMBERSHIP_TYPES.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="maritalStatus">
-          Marital status
-        </label>
-        <select
-          id="maritalStatus"
-          className="gmpc-input"
-          value={maritalStatus}
-          onChange={(event) => setMaritalStatus(event.target.value)}
-        >
-          <option value="">Not specified</option>
-          {MARITAL_STATUS_OPTIONS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </div>
+            <h3 className="gmpc-form-title mt-8">
+              Additional details
+              <span className="gmpc-muted ml-2 text-sm font-medium">
+                optional
+              </span>
+            </h3>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="nextOfKinName">
-          Next-of-kin name
-        </label>
-        <input
-          id="nextOfKinName"
-          className="gmpc-input"
-          value={nextOfKinName}
-          onChange={(event) => setNextOfKinName(event.target.value)}
-        />
-      </div>
+            <div className="gmpc-form-grid gmpc-form-grid-2">
+              <Field id="occupation" label="Occupation">
+                <input
+                  id="occupation"
+                  className="gmpc-input"
+                  value={occupation}
+                  onChange={(event) => setOccupation(event.target.value)}
+                />
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="nextOfKinPhone">
-          Next-of-kin phone
-        </label>
-        <input
-          id="nextOfKinPhone"
-          className="gmpc-input"
-          type="tel"
-          inputMode="tel"
-          placeholder="024 123 4567"
-          value={nextOfKinPhone}
-          onChange={(event) => setNextOfKinPhone(event.target.value)}
-        />
-      </div>
+              <Field id="maritalStatus" label="Marital status">
+                <select
+                  id="maritalStatus"
+                  className="gmpc-input"
+                  value={maritalStatus}
+                  onChange={(event) => setMaritalStatus(event.target.value)}
+                >
+                  <option value="">Not specified</option>
+                  {MARITAL_STATUS_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="nationalId">
-          National ID (optional)
-        </label>
-        <input
-          id="nationalId"
-          className="gmpc-input"
-          value={nationalId}
-          onChange={(event) => setNationalId(event.target.value)}
-        />
-        <p className="gmpc-muted mt-2 text-sm">
-          Avoid recording Ghana Card numbers unless the church has a clear
-          welfare or legal need.
-        </p>
-      </div>
+              <Field id="nextOfKinName" label="Next-of-kin name">
+                <input
+                  id="nextOfKinName"
+                  className="gmpc-input"
+                  value={nextOfKinName}
+                  onChange={(event) => setNextOfKinName(event.target.value)}
+                />
+              </Field>
 
-      <div className="mt-4">
-        <label className="gmpc-label" htmlFor="membershipType">
-          Membership type *
-        </label>
-        <select
-          id="membershipType"
-          className="gmpc-input"
-          required
-          value={membershipType}
-          onChange={(event) => setMembershipType(event.target.value)}
-        >
-          {MEMBERSHIP_TYPES.map((type) => (
-            <option key={type.value} value={type.value}>
-              {type.label}
-            </option>
-          ))}
-        </select>
-      </div>
+              <Field id="nextOfKinPhone" label="Next-of-kin phone">
+                <input
+                  id="nextOfKinPhone"
+                  className="gmpc-input"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="024 123 4567"
+                  value={nextOfKinPhone}
+                  onChange={(event) => setNextOfKinPhone(event.target.value)}
+                />
+              </Field>
 
-      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-gmpc-border bg-white p-3">
-        <input
-          className="mt-1 h-6 w-6 shrink-0 accent-gmpc-primary"
-          type="checkbox"
-          checked={consentGiven}
-          onChange={(event) => setConsentGiven(event.target.checked)}
-        />
-        <span>
-          <span className="block font-semibold">
-            Consent to use photo, phone and welfare records
-          </span>
-          <span className="gmpc-muted block text-sm">
-            For welfare administration and member reminders.
-          </span>
-        </span>
-      </label>
+              <Field
+                id="nationalId"
+                label="National ID"
+                className="gmpc-span-2"
+                hint="Avoid recording Ghana Card numbers unless the church has a clear welfare or legal need."
+              >
+                <input
+                  id="nationalId"
+                  className="gmpc-input"
+                  value={nationalId}
+                  onChange={(event) => setNationalId(event.target.value)}
+                />
+              </Field>
+            </div>
+
+            <label className="gmpc-check mt-6">
+              <input
+                className="mt-1 h-6 w-6 shrink-0 accent-gmpc-primary"
+                type="checkbox"
+                checked={consentGiven}
+                onChange={(event) => setConsentGiven(event.target.checked)}
+              />
+              <span>
+                <span className="block font-semibold">
+                  Consent to use photo, phone and welfare records
+                </span>
+                <span className="gmpc-muted block text-sm">
+                  For welfare administration and member reminders.
+                </span>
+              </span>
+            </label>
+          </div>
         </details>
       )}
 
-      {mode === "public" && (
-        <div className="mt-4">
-          <label className="gmpc-label" htmlFor="avatar">
-            Photo (optional)
-          </label>
-          <input
+      {isPublic && (
+        <section className="gmpc-form-section">
+          <Field
             id="avatar"
-            className="gmpc-input"
-            type="file"
-            accept="image/*"
-            onChange={(event) => setAvatar(event.target.files?.[0] ?? null)}
-          />
-          <p className="gmpc-muted mt-2 text-sm">
-            Resized on your phone before upload. Stored privately.
-          </p>
-        </div>
+            label="Photo"
+            optional
+            hint="Resized on your phone before upload. Stored privately."
+          >
+            <input
+              id="avatar"
+              className="gmpc-input file:mr-4 file:rounded-lg file:border-0 file:bg-gmpc-primary/10 file:px-4 file:py-2 file:text-base file:font-semibold file:text-gmpc-primary"
+              type="file"
+              accept="image/*"
+              onChange={(event) => setAvatar(event.target.files?.[0] ?? null)}
+            />
+          </Field>
+        </section>
       )}
 
       {duplicateWarning.length > 0 && (
-        <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <p className="font-semibold text-amber-900">Possible duplicate</p>
+        <div className="gmpc-notice mt-6" role="alert">
+          <p className="font-bold">Possible duplicate</p>
           {duplicateWarning.map((warning) => (
-            <p key={warning} className="mt-1 text-base text-amber-900">
+            <p key={warning} className="mt-1 text-base">
               {warning}
             </p>
           ))}
-          <p className="mt-2 text-base text-amber-900">
+          <p className="mt-2 text-base">
             If this is the same person, no need to register again. Otherwise
             save anyway.
           </p>
@@ -676,10 +729,14 @@ export function RegistrationForm({
         </div>
       )}
 
-      {error && <p className="gmpc-error mt-4">{error}</p>}
+      {error && (
+        <p className="gmpc-error mt-6" role="alert">
+          {error}
+        </p>
+      )}
 
       <button
-        className="gmpc-button gmpc-button-primary mt-6 w-full"
+        className="gmpc-button gmpc-button-gold mt-6 w-full"
         disabled={busy}
       >
         {busy ? "Saving…" : "Register"}

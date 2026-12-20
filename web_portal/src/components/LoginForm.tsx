@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { LockIcon } from "@/components/Icons";
 import { createClient } from "@/lib/supabase/client";
 import { getCurrentRole, homeForRole } from "@/lib/supabase/roles";
 
@@ -11,6 +12,7 @@ export function LoginForm({ next }: { next?: string }) {
   const [supabase] = useState(() => createClient());
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -46,11 +48,14 @@ export function LoginForm({ next }: { next?: string }) {
   }
 
   return (
-    <form onSubmit={signIn} className="gmpc-card mx-auto w-full max-w-lg">
-      <h1 className="text-2xl font-bold">Staff Sign In</h1>
+    <form onSubmit={signIn} className="gmpc-card w-full">
+      <span className="gmpc-icon-tile">
+        <LockIcon />
+      </span>
+      <h1 className="mt-4 text-3xl">Staff sign in</h1>
       <p className="gmpc-muted mt-2 text-base">
-        This page is for GMPC staff accounts (volunteer, oversight or
-        treasurer). There is no public sign-up.
+        For GMPC staff accounts (volunteer, oversight or treasurer). There is
+        no public sign-up.
       </p>
 
       <div className="mt-6">
@@ -72,21 +77,38 @@ export function LoginForm({ next }: { next?: string }) {
         <label className="gmpc-label" htmlFor="password">
           Password
         </label>
-        <input
-          id="password"
-          className="gmpc-input"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
+        <div className="relative">
+          <input
+            id="password"
+            className="gmpc-input gmpc-input-with-action"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-3 py-2 text-base font-semibold text-gmpc-primary hover:bg-gmpc-surface"
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((current) => !current)}
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        </div>
       </div>
 
-      {error && <p className="gmpc-error mt-4">{error}</p>}
+      {error && (
+        <p className="gmpc-error mt-4" role="alert">
+          {error}
+        </p>
+      )}
 
-      <button className="gmpc-button gmpc-button-primary mt-6 w-full" disabled={busy}>
-        {busy ? "Signing in…" : "Sign In →"}
+      <button
+        className="gmpc-button gmpc-button-primary mt-6 w-full"
+        disabled={busy}
+      >
+        {busy ? "Signing in…" : "Sign in"}
       </button>
     </form>
   );

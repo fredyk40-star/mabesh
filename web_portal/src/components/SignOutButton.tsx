@@ -13,7 +13,7 @@ export function SignOutButton() {
   return (
     <button
       type="button"
-      className="gmpc-button gmpc-button-outline"
+      className="gmpc-button gmpc-button-outline gmpc-button-sm"
       disabled={busy}
       onClick={async () => {
         setBusy(true);

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 
-import { Logo } from "@/components/Logo";
 import { OversightDashboard } from "@/components/OversightDashboard";
 import {
   type MemberRow,
@@ -9,6 +8,8 @@ import {
   type StaffRow,
 } from "@/components/OversightDashboard";
 import { SignOutButton } from "@/components/SignOutButton";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentRole } from "@/lib/supabase/roles";
 
@@ -63,21 +64,11 @@ export default async function OversightPage({
     : [year];
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-      <div className="no-print flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Logo height={70} />
-          <div>
-            <h1 className="text-xl font-bold">GMPC Welfare</h1>
-            <p className="gmpc-muted text-base">
-              Gentil Ministry &amp; Prayer Camp
-            </p>
-          </div>
-        </div>
+    <>
+      <SiteHeader width="max-w-6xl">
         <SignOutButton />
-      </div>
-
-      <div className="mt-8">
+      </SiteHeader>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
         <OversightDashboard
           year={year}
           years={years}
@@ -87,7 +78,8 @@ export default async function OversightPage({
           staff={staff}
           role={role}
         />
-      </div>
-    </main>
+      </main>
+      <SiteFooter width="max-w-6xl" />
+    </>
   );
 }
