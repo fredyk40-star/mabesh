@@ -16,6 +16,7 @@ import '../members/member_management_screen.dart';
 import 'activity_log_screen.dart';
 import '../settings/account_security_screen.dart';
 import '../settings/welfare_setup_screen.dart';
+import '../notifications/notification_bell.dart';
 
 /// More tab: settings, security, sync and account actions on one clean page.
 class MoreScreen extends StatefulWidget {
@@ -297,6 +298,11 @@ class _MoreScreenState extends State<MoreScreen> {
       title: 'More',
       subtitle: 'Settings, sync and account tools',
       actions: [
+        NotificationBell(
+          database: widget.database,
+          year: widget.year,
+          refresh: widget.refresh,
+        ),
         YearSwitcher(year: widget.year, onChanged: widget.onYearChange),
       ],
     );

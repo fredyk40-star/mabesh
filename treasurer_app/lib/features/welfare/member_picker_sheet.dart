@@ -92,12 +92,16 @@ class _MemberPickerSheetState extends State<MemberPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.82;
+    final media = MediaQuery.of(context);
+    final maxHeight = media.size.height * 0.82;
+    final keyboard = media.viewInsets.bottom;
 
     return SafeArea(
       child: SizedBox(
         height: maxHeight,
-        child: Column(
+        child: Padding(
+          padding: EdgeInsets.only(bottom: keyboard),
+          child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -159,6 +163,7 @@ class _MemberPickerSheetState extends State<MemberPickerSheet> {
                     ),
             ),
           ],
+          ),
         ),
       ),
     );

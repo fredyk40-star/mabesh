@@ -11,6 +11,7 @@ import '../../data/services/live_date_service.dart';
 import '../../data/services/messaging_service.dart';
 import '../welfare/member_picker_sheet.dart';
 import '../welfare/welfare_actions.dart';
+import '../notifications/notification_bell.dart';
 import 'report_service.dart';
 
 /// Reports tab: year totals plus CSV exports and a shareable monthly summary.
@@ -355,6 +356,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
               title: 'Reports',
               subtitle: 'Exports and summaries',
               actions: [
+                NotificationBell(
+                  database: widget.database,
+                  year: _year,
+                  refresh: widget.refresh,
+                ),
                 YearSwitcher(year: _year, onChanged: widget.onYearChange),
               ],
             ),

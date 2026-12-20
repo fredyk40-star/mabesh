@@ -17,6 +17,7 @@ import '../settings/welfare_setup_screen.dart';
 import '../welfare/arrears_screen.dart';
 import '../welfare/welfare_actions.dart';
 import 'recent_payments_carousel.dart';
+import '../notifications/notification_bell.dart';
 
 /// Home tab: overview of the welfare year with money, member and payment
 /// statistics, quick actions, trend and recent activity.
@@ -460,6 +461,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ],
                 ),
+              ),
+              NotificationBell(
+                database: widget.database,
+                year: _year,
+                refresh: widget.refresh,
               ),
               IconButton(
                 tooltip: 'Welfare settings',

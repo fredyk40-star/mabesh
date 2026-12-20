@@ -1202,3 +1202,53 @@ Web `/reset-password` (invite + recovery), `/login` redirects, `/volunteer` and 
 | `flutter analyze lib/features/auth/landing_video_screen.dart` | PASS |
 | `flutter build apk --debug --dart-define-from-file=.env` | PASS |
 | `adb -s NW5QPQ196B083147 install -r ...app-debug.apk` | PASS |
+---
+
+## 2026-12-20 — Notifications bell + badge (Flutter)
+
+### Summary
+- Added an in-app notification bell with badge count to the main treasurer screens: **Home/Dashboard, Welfare, Members, Reports, More**.
+- Badge counts actionable categories (not noisy per-month counts): pending member approvals, members in arrears for the selected year, unsynced changes, and unconfigured welfare year.
+- Tapping the bell opens a notification sheet; tapping an item routes to the right place:
+  - Pending approvals → `MemberManagementScreen`
+  - Arrears follow-up → `ArrearsScreen` (selected year)
+  - Welfare year not set up → `WelfareSetupScreen`
+  - Unsynced changes → runs sync now and reports result
+- Data is computed locally from Drift/Supabase-synced local tables + sync status (`pending_outbox`, `welfare_settings`, member/payment status).
+
+### Files
+- `treasurer_app/lib/features/notifications/notification_service.dart` (new)
+- `treasurer_app/lib/features/notifications/notification_bell.dart` (new)
+- `treasurer_app/lib/features/dashboard/dashboard_screen.dart`
+- `treasurer_app/lib/features/welfare/welfare_screen.dart`
+- `treasurer_app/lib/features/members/members_screen.dart`
+- `treasurer_app/lib/features/reports/reports_screen.dart`
+- `treasurer_app/lib/features/more/more_screen.dart`
+- `BUILD_LOG.md`
+
+### Commands
+| Command | Result |
+|---|---|
+| `flutter analyze` (touched screens + notifications) | PASS |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS |
+| `adb -s NW5QPQ196B083147 install -r app-debug.apk` | PASS |
+---
+
+## 2026-12-20 — Fix welfare record-payment overflow
+
+### Summary
+- Fixed record-payment dialog overflow risk when keyboard/focused field is active: dialog content is now scrollable with keyboard-safe padding and explicit inset padding.
+- Fixed member-picker sheet keyboard overlap: sheet body pads for `viewInsets.bottom` so the search field/list remains usable.
+- Small UX hardening: note field supports done/submit in the record-payment dialog.
+
+### Files
+- `treasurer_app/lib/features/welfare/welfare_actions.dart`
+- `treasurer_app/lib/features/welfare/member_picker_sheet.dart`
+- `BUILD_LOG.md`
+
+### Commands
+| Command | Result |
+|---|---|
+| `flutter analyze` (welfare_actions + member_picker_sheet + welfare_screen) | PASS |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS |
+| `adb -s ce01171120797e1404 install -r app-debug.apk` | PASS |

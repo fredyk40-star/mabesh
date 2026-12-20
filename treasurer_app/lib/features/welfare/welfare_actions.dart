@@ -645,37 +645,46 @@ class _RecordPaymentDialogState extends State<RecordPaymentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       title: const Text('Record payment'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            '${widget.memberName} — ${widget.month}',
-            style: const TextStyle(
-              fontSize: 15,
-              color: GmpcColors.textSecondary,
+      content: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: keyboard > 0 ? 8 : 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${widget.memberName} — ${widget.month}',
+              style: const TextStyle(
+                fontSize: 15,
+                color: GmpcColors.textSecondary,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: 'Amount (GH₵)',
-              errorText: _error,
+            const SizedBox(height: 12),
+            TextField(
+              controller: _amountController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Amount (GH₵)',
+                errorText: _error,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _noteController,
-            decoration: const InputDecoration(
-              labelText: 'Note (optional)',
-              hintText: 'e.g. part payment',
+            const SizedBox(height: 12),
+            TextField(
+              controller: _noteController,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+              decoration: const InputDecoration(
+                labelText: 'Note (optional)',
+                hintText: 'e.g. part payment',
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       actions: [
         TextButton(

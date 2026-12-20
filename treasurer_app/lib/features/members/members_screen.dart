@@ -11,6 +11,7 @@ import 'member_approval.dart';
 import 'member_management_screen.dart';
 import 'member_profile_screen.dart';
 import 'member_registration_screen.dart';
+import '../notifications/notification_bell.dart';
 
 /// Members tab: searchable, filterable directory. Tap a member to open their
 /// profile with payment history.
@@ -413,6 +414,11 @@ class _MembersScreenState extends State<MembersScreen> {
       title: 'Members',
       subtitle: '$active active  •  $pending pending approval',
       actions: [
+        NotificationBell(
+          database: widget.database,
+          year: widget.year,
+          refresh: widget.refresh,
+        ),
         IconButton(
           tooltip: 'Manage members',
           color: Colors.white,

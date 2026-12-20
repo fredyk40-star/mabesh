@@ -9,6 +9,7 @@ import '../../data/services/live_date_service.dart';
 import '../../data/services/messaging_service.dart';
 import 'member_picker_sheet.dart';
 import 'welfare_actions.dart';
+import '../notifications/notification_bell.dart';
 
 enum _MemberFilter { all, needsFollowUp, upToDate }
 
@@ -334,6 +335,13 @@ class _WelfareScreenState extends State<WelfareScreen> {
             ],
           ),
         ),
+        NotificationBell(
+          database: widget.database,
+          year: widget.year,
+          refresh: widget.refresh,
+          color: GmpcColors.primary,
+        ),
+        const SizedBox(width: 4),
         _yearControl(),
       ],
     );
