@@ -54,6 +54,9 @@ class _LandingVideoScreenState extends State<LandingVideoScreen>
   }
 
   Future<void> _initVideo() async {
+    // Never block login if the video hangs on a device/codec.
+    _timer = Timer(const Duration(seconds: 12), _goToLogin);
+
     final controller = VideoPlayerController.asset('assets/video/landing.mp4');
     _controller = controller;
     try {
@@ -63,6 +66,8 @@ class _LandingVideoScreenState extends State<LandingVideoScreen>
       await controller.play();
       if (!mounted) return;
       setState(() => _ready = true);
+      // Keep the normal 10s hold from the moment video is ready.
+      _timer?.cancel();
       _timer = Timer(_hold, _goToLogin);
     } catch (_) {
       // If video fails to load, don't block login.

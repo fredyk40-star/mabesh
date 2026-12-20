@@ -284,7 +284,7 @@ export function OversightDashboard({
         <div className="gmpc-progress mt-3">
           <span style={{ width: `${progress}%` }} />
         </div>
-        <div className="mt-3 grid gap-2 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
           {months.map((month, index) => (
             <div
               key={month}
@@ -400,7 +400,7 @@ export function OversightDashboard({
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
-            <div className="gmpc-card mt-3 max-h-[60vh] overflow-auto">
+            <div className="gmpc-card mt-3 hidden max-h-[60vh] overflow-auto sm:block">
               <table className="gmpc-table">
                 <thead>
                   <tr>
@@ -473,8 +473,44 @@ export function OversightDashboard({
               {members.length === 0 && (
                 <p className="gmpc-muted mt-3">No members registered yet.</p>
               )}
+                            {members.length > 0 && shownMembers.length === 0 && (
+            <p className="gmpc-muted mt-3">No member matches that search.</p>
+          )}
+            </div>
+            <div className="mt-3 grid gap-3 sm:hidden">
+              {shownMembers.map((member) => {
+                const paidMonths = paidCountFor(member.id);
+                return (
+                  <div
+                    key={member.id}
+                    className="gmpc-card gmpc-card-hover p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate font-semibold">
+                        {member.full_name}
+                      </p>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ${
+                          paidMonths === 12
+                            ? "bg-green-100 text-green-700"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {paidMonths}/12
+                      </span>
+                    </div>
+                    <p className="gmpc-muted mt-1 text-sm">
+                      {member.member_code ?? "Pending ID"}
+                      {member.group_name ? ` · ${member.group_name}` : ""}
+                    </p>
+                  </div>
+                );
+              })}
+              {members.length === 0 && (
+                <p className="gmpc-muted">No members registered yet.</p>
+              )}
               {members.length > 0 && shownMembers.length === 0 && (
-                <p className="gmpc-muted mt-3">No member matches that search.</p>
+                <p className="gmpc-muted">No member matches that search.</p>
               )}
             </div>
           </div>
@@ -483,7 +519,7 @@ export function OversightDashboard({
         {tab === "audit" && (
           <div key="audit" className="animate-fade-in">
             <h2 className="text-xl font-semibold">Void / audit log</h2>
-            <div className="gmpc-card mt-3 max-h-[60vh] overflow-auto">
+            <div className="gmpc-card mt-3 hidden max-h-[60vh] overflow-auto sm:block">
               <table className="gmpc-table">
                 <thead>
                   <tr>
@@ -513,6 +549,23 @@ export function OversightDashboard({
               </table>
               {audit.length === 0 && (
                 <p className="gmpc-muted mt-3">No voided payments on record.</p>
+              )}
+            </div>
+            <div className="mt-3 grid gap-3 sm:hidden">
+              {audit.map((item) => (
+                <div key={item.id} className="gmpc-card gmpc-card-hover p-4">
+                  <p className="font-semibold">{nameFor(item.member_id)}</p>
+                  <p className="gmpc-muted mt-1 text-sm">
+                    {months[item.month - 1] ?? item.month} · {item.void_reason ?? "—"}
+                  </p>
+                  <p className="gmpc-muted mt-1 text-sm">
+                    {emailFor(item.recorded_by)} ·{" "}
+                    {new Date(item.updated_at).toLocaleDateString()}
+                  </p>
+                </div>
+              ))}
+              {audit.length === 0 && (
+                <p className="gmpc-muted">No voided payments on record.</p>
               )}
             </div>
           </div>

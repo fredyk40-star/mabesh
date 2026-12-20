@@ -259,6 +259,15 @@ table.gmpc-table th {
   font-weight: 600;
 }
 
+@media (max-width: 640px) {
+  .gmpc-card {
+    padding: 16px;
+  }
+  html {
+    font-size: 17px;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -1184,3 +1184,21 @@ Web `/reset-password` (invite + recovery), `/login` redirects, `/volunteer` and 
 | Local `next start` probe `/` | PASS — 200 (proxy not invoked) |
 | Local `next start` probe `/oversight` signed out | PASS — 307 to `/login?next=%2Foversight` |
 | Local `next start` probe `/volunteer` signed out | PASS — 307 to `/login?next=%2Fvolunteer` |
+---
+
+## 2026-12-20 — Fix landing intro hang on device
+
+### Summary
+- `LandingVideoScreen` now starts a 12s failsafe timer before video init and resets to the normal 10s hold after the video is ready. Prevents the app getting stuck on the landing screen if `video_player` hangs/fails on a device codec.
+- Rebuilt and reinstalled debug APK on connected device `NW5QPQ196B083147`.
+
+### Files
+- `treasurer_app/lib/features/auth/landing_video_screen.dart`
+- `BUILD_LOG.md`
+
+### Commands
+| Command | Result |
+|---|---|
+| `flutter analyze lib/features/auth/landing_video_screen.dart` | PASS |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS |
+| `adb -s NW5QPQ196B083147 install -r ...app-debug.apk` | PASS |
