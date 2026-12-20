@@ -29,11 +29,11 @@ class GroupSelector extends StatelessWidget {
           isExpanded: true,
           menuMaxHeight: 380,
           decoration: const InputDecoration(
-            labelText: 'Group Name (optional)',
+            labelText: 'Group name *',
             prefixIcon: Icon(Icons.groups_outlined),
           ),
           items: [
-            const DropdownMenuItem(value: '', child: Text('Not specified')),
+            const DropdownMenuItem(value: '', child: Text('Select group')),
             for (final group in kMemberGroups)
               DropdownMenuItem(value: group, child: Text(group)),
             const DropdownMenuItem(value: kOtherGroup, child: Text('Other')),

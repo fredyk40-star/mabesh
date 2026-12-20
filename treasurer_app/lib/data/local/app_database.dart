@@ -102,15 +102,45 @@ class SyncOutbox extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Monthly cash/MoMo reconciliation against recorded welfare payments.
+@DataClassName('WelfareReconciliation')
+class WelfareReconciliations extends Table {
+  IntColumn get year => integer()();
+  IntColumn get month => integer()();
+  RealColumn get recordedTotal => real().withDefault(const Constant(0))();
+  RealColumn get countedCash => real().withDefault(const Constant(0))();
+  RealColumn get countedMomo => real().withDefault(const Constant(0))();
+  RealColumn get countedOther => real().withDefault(const Constant(0))();
+  RealColumn get countedTotal => real().withDefault(const Constant(0))();
+  RealColumn get difference => real().withDefault(const Constant(0))();
+  TextColumn get note => text().nullable()();
+  TextColumn get status => text().withDefault(const Constant('reconciled'))();
+  TextColumn get reconciledBy => text().nullable()();
+  DateTimeColumn get reconciledAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {year, month};
+}
+
 /// Local SQLite database for the treasurer app.
-@DriftDatabase(tables: [Members, WelfarePayments, WelfareSettings, SyncOutbox])
+@DriftDatabase(
+  tables: [
+    Members,
+    WelfarePayments,
+    WelfareSettings,
+    SyncOutbox,
+    WelfareReconciliations,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   static final _uuid = const Uuid();
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -154,6 +184,9 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(members, members.consentAt);
         await m.addColumn(members, members.membershipType);
         await m.addColumn(members, members.treasurerNotes);
+      }
+      if (from < 5) {
+        await m.createTable(welfareReconciliations);
       }
     },
   );
@@ -815,5 +848,126 @@ class AppDatabase extends _$AppDatabase {
         synced: const Value(true),
       ),
     );
+  }
+
+  // -------------------------------------------------------------------
+  // Reconciliation
+  // -------------------------------------------------------------------
+
+  Future<WelfareReconciliation?> reconciliationForMonth(int year, int month) {
+    return (select(welfareReconciliations)
+          ..where((r) => r.year.equals(year) & r.month.equals(month)))
+        .getSingleOrNull();
+  }
+
+  Future<List<WelfareReconciliation>> reconciliationsForYear(int year) {
+    return (select(welfareReconciliations)
+          ..where((r) => r.year.equals(year))
+          ..orderBy([(r) => OrderingTerm.desc(r.month)]))
+        .get();
+  }
+
+  Future<void> saveReconciliation({
+    required int year,
+    required int month,
+    required double recordedTotal,
+    required double countedCash,
+    required double countedMomo,
+    required double countedOther,
+    String? note,
+    String? reconciledBy,
+    String status = 'reconciled',
+  }) async {
+    final now = DateTime.now();
+    final existing = await reconciliationForMonth(year, month);
+    final countedTotal = countedCash + countedMomo + countedOther;
+    final difference = countedTotal - recordedTotal;
+    final createdAt = existing?.createdAt ?? now;
+    final reconciledAt = status == 'reconciled' ? now : existing?.reconciledAt;
+    final row = WelfareReconciliationsCompanion.insert(
+      year: year,
+      month: month,
+      recordedTotal: Value(recordedTotal),
+      countedCash: Value(countedCash),
+      countedMomo: Value(countedMomo),
+      countedOther: Value(countedOther),
+      countedTotal: Value(countedTotal),
+      difference: Value(difference),
+      note: Value(note),
+      status: Value(status),
+      reconciledBy: Value(reconciledBy),
+      reconciledAt: Value(reconciledAt),
+      createdAt: createdAt,
+      updatedAt: now,
+    );
+    final outbox = _outbox(
+      entityType: 'welfare_reconciliation',
+      entityId: '$year-$month',
+      operation: 'upsert',
+      payload: {
+        'year': year,
+        'month': month,
+        'recorded_total': recordedTotal,
+        'counted_cash': countedCash,
+        'counted_momo': countedMomo,
+        'counted_other': countedOther,
+        'counted_total': countedTotal,
+        'difference': difference,
+        'note': note,
+        'status': status,
+        'reconciled_by': reconciledBy,
+        'reconciled_at': reconciledAt?.toIso8601String(),
+        'created_at': createdAt.toIso8601String(),
+        'updated_at': now.toIso8601String(),
+      },
+    );
+    await transaction(() async {
+      await into(welfareReconciliations).insertOnConflictUpdate(row);
+      await into(syncOutbox).insert(outbox);
+    });
+  }
+
+  Future<bool> upsertRemoteReconciliation({
+    required int year,
+    required int month,
+    required double recordedTotal,
+    required double countedCash,
+    required double countedMomo,
+    required double countedOther,
+    required double countedTotal,
+    required double difference,
+    String? note,
+    required String status,
+    String? reconciledBy,
+    DateTime? reconciledAt,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+  }) async {
+    final pending = await (select(syncOutbox)..where(
+          (row) =>
+              row.entityType.equals('welfare_reconciliation') &
+              row.entityId.equals('$year-$month') &
+              row.synced.equals(false),
+        )).get();
+    if (pending.isNotEmpty) return false;
+    await into(welfareReconciliations).insertOnConflictUpdate(
+      WelfareReconciliationsCompanion.insert(
+        year: year,
+        month: month,
+        recordedTotal: Value(recordedTotal),
+        countedCash: Value(countedCash),
+        countedMomo: Value(countedMomo),
+        countedOther: Value(countedOther),
+        countedTotal: Value(countedTotal),
+        difference: Value(difference),
+        note: Value(note),
+        status: Value(status),
+        reconciledBy: Value(reconciledBy),
+        reconciledAt: Value(reconciledAt),
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      ),
+    );
+    return true;
   }
 }

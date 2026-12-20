@@ -83,15 +83,21 @@ String dateOnlyIso(DateTime date) =>
     '${date.day.toString().padLeft(2, '0')}';
 
 /// Returns the first validation problem in [details], or null when valid.
-/// Empty optional fields are accepted.
+/// Empty optional fields are accepted unless marked required.
 String? validateMemberDetails(
   MemberDetails details, {
   bool requireConsent = false,
+  bool requireGender = false,
+  bool requireResidentialAddress = false,
+  bool requireMembershipType = false,
 }) {
   final emailError = validateEmailField(details.email);
   if (emailError != null) return emailError;
 
   final gender = details.gender;
+  if (requireGender && (gender == null || gender.isEmpty)) {
+    return 'Select a gender.';
+  }
   if (gender != null && !kGenderOptions.contains(gender)) {
     return 'Choose a valid gender option.';
   }
@@ -102,6 +108,11 @@ String? validateMemberDetails(
     final today = DateTime(now.year, now.month, now.day);
     if (dob.isAfter(today)) return 'Date of birth cannot be in the future.';
     if (dob.year < 1900) return 'Enter a valid date of birth.';
+  }
+
+  final address = (details.residentialAddress ?? '').trim();
+  if (requireResidentialAddress && address.isEmpty) {
+    return 'Enter residential address or town.';
   }
 
   final emergencyPhoneError = validateGhanaPhone(details.emergencyContactPhone);
@@ -122,6 +133,9 @@ String? validateMemberDetails(
   final nextKinPhoneError = validateGhanaPhone(details.nextOfKinPhone);
   if (nextKinPhoneError != null) return nextKinPhoneError;
 
+  if (requireMembershipType && details.membershipType.trim().isEmpty) {
+    return 'Select a membership type.';
+  }
   if (!kMembershipTypes.contains(details.membershipType)) {
     return 'Choose a valid membership type.';
   }

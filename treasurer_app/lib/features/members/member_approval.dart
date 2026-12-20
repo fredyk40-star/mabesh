@@ -177,37 +177,44 @@ class PendingDecisionButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const textStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
-    return SizedBox(
-      height: height,
-      child: Row(
+    const textStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          Expanded(
+          SizedBox(
+            height: 38,
             child: FilledButton.icon(
               onPressed: busy ? null : onApprove,
               style: FilledButton.styleFrom(
                 backgroundColor: GmpcColors.success,
                 foregroundColor: Colors.white,
-                minimumSize: const Size(0, 42),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(0, 38),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
                 textStyle: textStyle,
               ),
-              icon: const Icon(Icons.check_rounded, size: 18),
+              icon: const Icon(Icons.check_rounded, size: 16),
               label: const Text('Approve'),
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
+          SizedBox(
+            height: 38,
             child: OutlinedButton.icon(
               onPressed: busy ? null : onReject,
               style: OutlinedButton.styleFrom(
                 foregroundColor: GmpcColors.error,
-                minimumSize: const Size(0, 42),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(0, 38),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
                 side: const BorderSide(color: GmpcColors.error),
                 textStyle: textStyle,
               ),
-              icon: const Icon(Icons.close_rounded, size: 18),
+              icon: const Icon(Icons.close_rounded, size: 16),
               label: const Text('Reject'),
             ),
           ),
@@ -295,47 +302,48 @@ class PendingBulkBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: FilledButton.icon(
-                    onPressed: noneSelected ? null : onApprove,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: GmpcColors.success,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
+              SizedBox(
+                height: 40,
+                child: FilledButton.icon(
+                  onPressed: noneSelected ? null : onApprove,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: GmpcColors.success,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
-                    icon: const Icon(Icons.done_all_rounded, size: 18),
-                    label: const Text('Approve'),
                   ),
+                  icon: const Icon(Icons.done_all_rounded, size: 16),
+                  label: const Text('Approve selected'),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: OutlinedButton.icon(
-                    onPressed: noneSelected ? null : onReject,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: GmpcColors.error,
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      side: const BorderSide(color: GmpcColors.error),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
+              SizedBox(
+                height: 40,
+                child: OutlinedButton.icon(
+                  onPressed: noneSelected ? null : onReject,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: GmpcColors.error,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    side: const BorderSide(color: GmpcColors.error),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
-                    icon: const Icon(Icons.block_rounded, size: 18),
-                    label: const Text('Reject'),
                   ),
+                  icon: const Icon(Icons.block_rounded, size: 16),
+                  label: const Text('Reject selected'),
                 ),
               ),
             ],

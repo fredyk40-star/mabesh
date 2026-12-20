@@ -367,17 +367,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Expanded(child: _sectionTitle('Needs follow-up')),
                         TextButton(
                           onPressed: _openBulkReminders,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           child: const Text('Remind all'),
                         ),
                         TextButton(
                           onPressed: _openArrears,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           child: const Text('View all'),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    for (final member in arrearsMembers.take(4))
-                      _arrearsTile(member),
+                    _followUpCarousel(arrearsMembers),
                     const SizedBox(height: 20),
                   ],
                   Row(
@@ -1086,66 +1093,109 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _arrearsTile(Member member) {
-    final unpaid = _unpaidDueFor(member.id);
-    final due = unpaid * _monthlyAmount;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: GmpcColors.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: GmpcColors.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _openProfile(member),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                MemberAvatar(
-                  name: member.fullName,
-                  photoPath: member.photoPath,
-                  photoUrl: member.photoUrl,
-                  radius: 22,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        member.fullName,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+  Widget _followUpCarousel(List<Member> arrearsMembers) {
+    const cardWidth = 220.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 132,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            itemCount: arrearsMembers.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final member = arrearsMembers[index];
+              final unpaid = _unpaidDueFor(member.id);
+              final due = unpaid * _monthlyAmount;
+              return SizedBox(
+                width: cardWidth,
+                child: Material(
+                  color: GmpcColors.background,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: GmpcColors.border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _openProfile(member),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              MemberAvatar(
+                                name: member.fullName,
+                                photoPath: member.photoPath,
+                                photoUrl: member.photoUrl,
+                                radius: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  member.fullName,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: GmpcColors.textPrimary,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          Text(
+                            formatMoney(due),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: GmpcColors.error,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '$unpaid unpaid month${unpaid == 1 ? '' : 's'} • Tap to open',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: GmpcColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: GmpcColors.textSecondary,
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$unpaid unpaid month${unpaid == 1 ? '' : 's'}  •  '
-                        '${formatMoney(due, decimals: 0)}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: GmpcColors.warning,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: GmpcColors.textSecondary,
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
-      ),
+        if (arrearsMembers.length > 1) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Swipe to see ${arrearsMembers.length} members needing follow-up.',
+            style: const TextStyle(fontSize: 12, color: GmpcColors.textSecondary),
+          ),
+        ],
+      ],
     );
   }
 

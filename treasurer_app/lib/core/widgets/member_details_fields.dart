@@ -177,11 +177,11 @@ class _MemberDetailsFieldsState extends State<MemberDetailsFields> {
           initialValue: _gender,
           isExpanded: true,
           decoration: const InputDecoration(
-            labelText: 'Gender',
+            labelText: 'Gender *',
             prefixIcon: Icon(Icons.wc_outlined),
           ),
           items: [
-            const DropdownMenuItem(value: '', child: Text('Not specified')),
+            const DropdownMenuItem(value: '', child: Text('Select gender')),
             for (final option in kGenderOptions)
               DropdownMenuItem(value: option, child: Text(option)),
           ],
@@ -212,7 +212,7 @@ class _MemberDetailsFieldsState extends State<MemberDetailsFields> {
           controller: _addressController,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(
-            labelText: 'Residential address / town',
+            labelText: 'Residential address / town *',
             prefixIcon: Icon(Icons.home_outlined),
           ),
           onChanged: (_) => _emit(),
@@ -327,7 +327,7 @@ class _MemberDetailsFieldsState extends State<MemberDetailsFields> {
           initialValue: _membershipType,
           isExpanded: true,
           decoration: const InputDecoration(
-            labelText: 'Membership type',
+            labelText: 'Membership type *',
             prefixIcon: Icon(Icons.card_membership_outlined),
           ),
           items: [

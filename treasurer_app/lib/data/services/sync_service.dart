@@ -12,6 +12,7 @@ class SyncResult {
     this.failed = 0,
     this.pulledMembers = 0,
     this.pulledPayments = 0,
+    this.pulledReconciliations = 0,
     this.errors = const <String>[],
   });
 
@@ -19,11 +20,12 @@ class SyncResult {
   final int failed;
   final int pulledMembers;
   final int pulledPayments;
+  final int pulledReconciliations;
   final List<String> errors;
 
   String get summary =>
-      'Synced $pushed item(s), pulled $pulledMembers member(s) '
-      'and $pulledPayments payment(s).';
+      'Synced $pushed item(s), pulled $pulledMembers member(s), '
+      '$pulledPayments payment(s), $pulledReconciliations reconciliation(s).';
 }
 
 /// FIFO outbox push (with private Storage photo upload) followed by a pull.
@@ -52,6 +54,8 @@ class SyncService {
           await _pushPayment(item);
         } else if (item.entityType == 'welfare_settings') {
           await _pushSettings(item);
+        } else if (item.entityType == 'welfare_reconciliation') {
+          await _pushReconciliation(item);
         }
         pushed++;
       } catch (e) {
@@ -62,11 +66,17 @@ class SyncService {
 
     var members = 0;
     var payments = 0;
+    var reconciliations = 0;
     try {
       members = await _pullMembers();
       payments = await _pullPayments();
     } catch (e) {
       errors.add('Pull: $e');
+    }
+    try {
+      reconciliations = await _pullReconciliations();
+    } catch (e) {
+      errors.add('Pull reconciliations: $e');
     }
 
     return SyncResult(
@@ -74,6 +84,7 @@ class SyncService {
       failed: failed,
       pulledMembers: members,
       pulledPayments: payments,
+      pulledReconciliations: reconciliations,
       errors: errors,
     );
   }
@@ -193,6 +204,27 @@ class SyncService {
     await _database.markOutboxSynced(item.id);
   }
 
+  Future<void> _pushReconciliation(SyncOutboxItem item) async {
+    final payload = jsonDecode(item.payload) as Map<String, dynamic>;
+    await _supabase.from('welfare_reconciliations').upsert({
+      'year': payload['year'],
+      'month': payload['month'],
+      'recorded_total': payload['recorded_total'],
+      'counted_cash': payload['counted_cash'],
+      'counted_momo': payload['counted_momo'],
+      'counted_other': payload['counted_other'],
+      'counted_total': payload['counted_total'],
+      'difference': payload['difference'],
+      'note': payload['note'],
+      'status': payload['status'],
+      'reconciled_by': payload['reconciled_by'],
+      'reconciled_at': payload['reconciled_at'],
+      'created_at': payload['created_at'],
+      'updated_at': payload['updated_at'],
+    }, onConflict: 'year,month');
+    await _database.markOutboxSynced(item.id);
+  }
+
   Future<void> _pushPayment(SyncOutboxItem item) async {
     final payload = jsonDecode(item.payload) as Map<String, dynamic>;
     final operation = item.operation;
@@ -295,6 +327,39 @@ class SyncService {
         voidReason: row['void_reason'] as String?,
         note: row['note'] as String?,
         idempotencyKey: row['idempotency_key'] as String?,
+        updatedAt: _readDate(row['updated_at']),
+      );
+      pulled++;
+    }
+    return pulled;
+  }
+
+  Future<int> _pullReconciliations() async {
+    final pendingIds = (await _database.pendingOutbox())
+        .where((item) => item.entityType == 'welfare_reconciliation')
+        .map((item) => item.entityId)
+        .toSet();
+
+    final rows = await _supabase.from('welfare_reconciliations').select();
+    var pulled = 0;
+    for (final row in rows) {
+      final year = (row['year'] as num).toInt();
+      final month = (row['month'] as num).toInt();
+      if (pendingIds.contains('$year-$month')) continue;
+      await _database.upsertRemoteReconciliation(
+        year: year,
+        month: month,
+        recordedTotal: (row['recorded_total'] as num?)?.toDouble() ?? 0,
+        countedCash: (row['counted_cash'] as num?)?.toDouble() ?? 0,
+        countedMomo: (row['counted_momo'] as num?)?.toDouble() ?? 0,
+        countedOther: (row['counted_other'] as num?)?.toDouble() ?? 0,
+        countedTotal: (row['counted_total'] as num?)?.toDouble() ?? 0,
+        difference: (row['difference'] as num?)?.toDouble() ?? 0,
+        note: row['note'] as String?,
+        status: (row['status'] as String?) ?? 'reconciled',
+        reconciledBy: row['reconciled_by'] as String?,
+        reconciledAt: _readDateOrNull(row['reconciled_at']),
+        createdAt: _readDate(row['created_at']),
         updatedAt: _readDate(row['updated_at']),
       );
       pulled++;

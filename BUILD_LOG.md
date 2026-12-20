@@ -1252,3 +1252,62 @@ Web `/reset-password` (invite + recovery), `/login` redirects, `/volunteer` and 
 | `flutter analyze` (welfare_actions + member_picker_sheet + welfare_screen) | PASS |
 | `flutter build apk --debug --dart-define-from-file=.env` | PASS |
 | `adb -s ce01171120797e1404 install -r app-debug.apk` | PASS |
+---
+
+## 2026-12-20 — Welfare reconciliation (Flutter + Supabase migration)
+
+### Summary
+- Added monthly welfare reconciliation for treasurer: compares app-recorded paid total (voided excluded) with counted cash/MoMo/other, shows difference (balanced/over/short), stores note/status/timestamp.
+- New screen: `ReconciliationScreen` (select month, enter counted amounts, save reconciliation).
+- Reports tab now includes a **Reconciliation** action opening the reconciliation screen.
+- Local DB schema bumped to v5 with new `welfare_reconciliations` table; reconciliation saves are queued in outbox and synced.
+- Supabase sync service now pushes/pulls `welfare_reconciliations`.
+- Added migration `supabase/migrations/009_welfare_reconciliations.sql` (table + RLS policies; treasurer write, treasurer/oversight read). **Must be applied in Supabase SQL Editor.**
+
+### Files
+- `supabase/migrations/009_welfare_reconciliations.sql` (new)
+- `treasurer_app/lib/data/local/app_database.dart` (schema v5 + reconciliation table/methods)
+- `treasurer_app/lib/data/local/app_database.g.dart` (regenerated)
+- `treasurer_app/lib/data/services/sync_service.dart` (push/pull reconciliation)
+- `treasurer_app/lib/features/welfare/reconciliation_screen.dart` (new)
+- `treasurer_app/lib/features/reports/reports_screen.dart` (entry point)
+- `BUILD_LOG.md`
+
+### Commands
+| Command | Result |
+|---|---|
+| `dart run build_runner build` | PASS (generated drift code) |
+| `flutter analyze` (db/sync/reconciliation/reports) | PASS |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS |
+| `adb -s c1cbbe5b install -r app-debug.apk` | FAIL on this device: `INSTALL_FAILED_OLDER_SDK` (device SDK too old) |
+
+---
+
+## 2026-12-20 — Registration required fields + dashboard/manage-members UI polish
+
+### Summary
+- Made key registration fields mandatory in Flutter and web portal: full name, phone number, group name, gender, residential address, membership type.
+- Flutter registration/edit forms now show `*` required markers and block save with clear messages; edit-member now enforces the same required fields to prevent incomplete records.
+- Web registration form now validates required fields and auto-opens "More details" when a required field inside it is missing.
+- Dashboard "Needs follow-up" section changed from a long vertical list to a horizontal swipe carousel; each card is tappable and opens the member profile.
+- Manage Members filter chips and pending Approve/Reject actions made smaller/compact with better wrapping layout.
+
+### Files
+- `treasurer_app/lib/core/utils/member_validation.dart`
+- `treasurer_app/lib/core/widgets/group_selector.dart`
+- `treasurer_app/lib/core/widgets/member_details_fields.dart`
+- `treasurer_app/lib/features/members/member_registration_screen.dart`
+- `treasurer_app/lib/features/members/member_management_screen.dart`
+- `treasurer_app/lib/features/members/member_approval.dart`
+- `treasurer_app/lib/features/dashboard/dashboard_screen.dart`
+- `web_portal/src/components/RegistrationForm.tsx`
+- `BUILD_LOG.md`
+
+### Commands
+| Command | Result |
+|---|---|
+| `flutter analyze` (touched Flutter files) | PASS |
+| `npx --no-install tsc --noEmit -p tsconfig.json` (web_portal) | PASS |
+| `flutter build apk --debug --dart-define-from-file=.env` | PASS |
+| `adb devices` / install attempt | Only `c1cbbe5b` connected; previous install on this device failed with `INSTALL_FAILED_OLDER_SDK` (no compatible device connected now) |
+

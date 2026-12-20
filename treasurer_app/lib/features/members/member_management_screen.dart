@@ -224,6 +224,21 @@ class _MemberManagementScreenState extends State<MemberManagementScreen> {
     return ChoiceChip(
       label: Text(label),
       selected: selected,
+      visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0),
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: selected ? GmpcColors.primaryDark : GmpcColors.textPrimary,
+      ),
+      side: BorderSide(
+        color: selected ? GmpcColors.primary : GmpcColors.border,
+      ),
+      selectedColor: GmpcColors.primary.withValues(alpha: 0.12),
+      backgroundColor: GmpcColors.background,
+      showCheckmark: false,
       onSelected: (_) => setState(() {
         _filter = value;
         _selectedIds.clear();
@@ -459,7 +474,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
       _showMessage('Enter the member’s full name.');
       return;
     }
-    final phoneError = validateGhanaPhone(_phoneController.text);
+    final phoneError = validateGhanaPhone(_phoneController.text, required: true);
     if (phoneError != null) {
       _showMessage(phoneError);
       return;
@@ -481,8 +496,16 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
       groupName = custom;
     } else if (_selectedGroup.isNotEmpty) {
       groupName = _selectedGroup;
+    } else {
+      _showMessage('Select a group name.');
+      return;
     }
-    final detailsError = validateMemberDetails(_details);
+    final detailsError = validateMemberDetails(
+      _details,
+      requireGender: true,
+      requireResidentialAddress: true,
+      requireMembershipType: true,
+    );
     if (detailsError != null) {
       _showMessage(detailsError);
       return;
@@ -664,11 +687,16 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
+              const Text(
+                'Fields marked * are required.',
+                style: TextStyle(fontSize: 13, color: GmpcColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
               TextField(
                 controller: _nameController,
                 decoration: const InputDecoration(
-                  labelText: 'Full Name',
+                  labelText: 'Full name *',
                   prefixIcon: Icon(Icons.person_outline),
                 ),
               ),
@@ -677,7 +705,7 @@ class _MemberEditScreenState extends State<MemberEditScreen> {
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'Phone',
+                  labelText: 'Phone number *',
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
               ),

@@ -11,6 +11,7 @@ import '../../data/services/live_date_service.dart';
 import '../../data/services/messaging_service.dart';
 import '../welfare/member_picker_sheet.dart';
 import '../welfare/welfare_actions.dart';
+import '../welfare/reconciliation_screen.dart';
 import '../notifications/notification_bell.dart';
 import 'report_service.dart';
 
@@ -169,6 +170,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
       );
       _message('Saved to $path');
     });
+  }
+
+  Future<void> _openReconciliation() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ReconciliationScreen(
+          database: widget.database,
+          year: _year,
+        ),
+      ),
+    );
+    widget.refresh.notifyChanged();
   }
 
   List<double> get _monthlyTotals {
@@ -383,6 +396,23 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     _totalsCard(),
                     const SizedBox(height: 16),
                     _monthlyCard(),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Reconciliation',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: GmpcColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _actionCard(
+                      icon: Icons.fact_check_outlined,
+                      title: 'Reconcile a month',
+                      subtitle:
+                          'Compare recorded welfare with cash/MoMo counted for the month.',
+                      onTap: _busy ? null : _openReconciliation,
+                    ),
                     const SizedBox(height: 20),
                     const Text(
                       'Export',

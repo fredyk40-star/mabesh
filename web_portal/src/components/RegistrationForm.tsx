@@ -67,7 +67,7 @@ export function RegistrationForm({
   const [duplicateWarning, setDuplicateWarning] = useState<string[]>([]);
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(mode === "public");
+  const [detailsOpen, setDetailsOpen] = useState(true);
 
   const maxDate = todayIso();
 
@@ -129,12 +129,36 @@ export function RegistrationForm({
       setError(phoneError);
       return;
     }
-    const normalizedPhone = phone.trim() ? normalizeGhanaPhone(phone) : null;
+    if (!phone.trim()) {
+      setError("Enter a phone number.");
+      return;
+    }
+    const normalizedPhone = normalizeGhanaPhone(phone);
 
     const chosenGroup =
       groupChoice === OTHER_GROUP ? customGroup.trim() : groupChoice;
+    if (!groupChoice) {
+      setError("Select a group name.");
+      return;
+    }
     if (groupChoice === OTHER_GROUP && !chosenGroup) {
       setError("Enter the group name or choose a group.");
+      return;
+    }
+
+    if (!gender) {
+      setDetailsOpen(true);
+      setError("Select a gender.");
+      return;
+    }
+    if (!residentialAddress.trim()) {
+      setDetailsOpen(true);
+      setError("Enter residential address or town.");
+      return;
+    }
+    if (!membershipType) {
+      setDetailsOpen(true);
+      setError("Select a membership type.");
       return;
     }
     const emailError = validateEmailField(email);
@@ -320,7 +344,7 @@ export function RegistrationForm({
 
       <div className="mt-6">
         <label className="gmpc-label" htmlFor="fullName">
-          Full Name
+          Full name *
         </label>
         <input
           id="fullName"
@@ -333,13 +357,14 @@ export function RegistrationForm({
 
       <div className="mt-4">
         <label className="gmpc-label" htmlFor="phone">
-          Phone (Ghana format)
+          Phone number *
         </label>
         <input
           id="phone"
           className="gmpc-input"
           type="tel"
           inputMode="tel"
+          required
           placeholder="024 123 4567"
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
@@ -351,15 +376,16 @@ export function RegistrationForm({
 
       <div className="mt-4">
         <label className="gmpc-label" htmlFor="groupName">
-          Group Name (optional)
+          Group name *
         </label>
         <select
           id="groupName"
           className="gmpc-input"
+          required
           value={groupChoice}
           onChange={(event) => setGroupChoice(event.target.value)}
         >
-          <option value="">Not specified</option>
+          <option value="">Select group</option>
           {MEMBER_GROUPS.map((group) => (
             <option key={group} value={group}>
               {group}
@@ -387,8 +413,11 @@ export function RegistrationForm({
           }
         >
           <summary className="cursor-pointer select-none text-lg font-semibold text-gmpc-primary">
-            Additional details (optional)
+            More details
           </summary>
+          <p className="gmpc-muted mt-2 text-sm">
+            Fields marked * are required.
+          </p>
           <div className="mt-4">
             <label className="gmpc-label" htmlFor="email">
           Email (optional)
@@ -405,15 +434,16 @@ export function RegistrationForm({
 
       <div className="mt-4">
         <label className="gmpc-label" htmlFor="gender">
-          Gender
+          Gender *
         </label>
         <select
           id="gender"
           className="gmpc-input"
+          required
           value={gender}
           onChange={(event) => setGender(event.target.value)}
         >
-          <option value="">Not specified</option>
+          <option value="">Select gender</option>
           {GENDER_OPTIONS.map((option) => (
             <option key={option} value={option}>
               {option}
@@ -438,11 +468,12 @@ export function RegistrationForm({
 
       <div className="mt-4">
         <label className="gmpc-label" htmlFor="residentialAddress">
-          Residential address / town (optional)
+          Residential address / town *
         </label>
         <input
           id="residentialAddress"
           className="gmpc-input"
+          required
           autoComplete="street-address"
           value={residentialAddress}
           onChange={(event) => setResidentialAddress(event.target.value)}
@@ -568,11 +599,12 @@ export function RegistrationForm({
 
       <div className="mt-4">
         <label className="gmpc-label" htmlFor="membershipType">
-          Membership type
+          Membership type *
         </label>
         <select
           id="membershipType"
           className="gmpc-input"
+          required
           value={membershipType}
           onChange={(event) => setMembershipType(event.target.value)}
         >

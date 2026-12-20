@@ -68,7 +68,7 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
       _showMessage('Enter the member’s full name.');
       return;
     }
-    final phoneError = validateGhanaPhone(_phoneController.text);
+    final phoneError = validateGhanaPhone(_phoneController.text, required: true);
     if (phoneError != null) {
       _showMessage(phoneError);
       return;
@@ -86,9 +86,17 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
       groupName = custom;
     } else if (_selectedGroup.isNotEmpty) {
       groupName = _selectedGroup;
+    } else {
+      _showMessage('Select a group name.');
+      return;
     }
 
-    final detailsError = validateMemberDetails(_details);
+    final detailsError = validateMemberDetails(
+      _details,
+      requireGender: true,
+      requireResidentialAddress: true,
+      requireMembershipType: true,
+    );
     if (detailsError != null) {
       _showMessage(detailsError);
       return;
@@ -230,12 +238,17 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
                   label: const Text('Choose from Gallery'),
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 8),
+              const Text(
+                'Fields marked * are required.',
+                style: TextStyle(fontSize: 13, color: GmpcColors.textSecondary),
+              ),
+              const SizedBox(height: 20),
               TextField(
                 controller: _fullNameController,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
-                  labelText: 'Full Name',
+                  labelText: 'Full name *',
                   prefixIcon: Icon(Icons.person_outline),
                 ),
               ),
@@ -244,7 +257,7 @@ class _MemberRegistrationScreenState extends State<MemberRegistrationScreen> {
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'Phone (Ghana format)',
+                  labelText: 'Phone number *',
                   hintText: '024 123 4567',
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),

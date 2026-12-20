@@ -3240,6 +3240,831 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxItem> {
   }
 }
 
+class $WelfareReconciliationsTable extends WelfareReconciliations
+    with TableInfo<$WelfareReconciliationsTable, WelfareReconciliation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WelfareReconciliationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _yearMeta = const VerificationMeta('year');
+  @override
+  late final GeneratedColumn<int> year = GeneratedColumn<int>(
+    'year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
+  @override
+  late final GeneratedColumn<int> month = GeneratedColumn<int>(
+    'month',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordedTotalMeta = const VerificationMeta(
+    'recordedTotal',
+  );
+  @override
+  late final GeneratedColumn<double> recordedTotal = GeneratedColumn<double>(
+    'recorded_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _countedCashMeta = const VerificationMeta(
+    'countedCash',
+  );
+  @override
+  late final GeneratedColumn<double> countedCash = GeneratedColumn<double>(
+    'counted_cash',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _countedMomoMeta = const VerificationMeta(
+    'countedMomo',
+  );
+  @override
+  late final GeneratedColumn<double> countedMomo = GeneratedColumn<double>(
+    'counted_momo',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _countedOtherMeta = const VerificationMeta(
+    'countedOther',
+  );
+  @override
+  late final GeneratedColumn<double> countedOther = GeneratedColumn<double>(
+    'counted_other',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _countedTotalMeta = const VerificationMeta(
+    'countedTotal',
+  );
+  @override
+  late final GeneratedColumn<double> countedTotal = GeneratedColumn<double>(
+    'counted_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _differenceMeta = const VerificationMeta(
+    'difference',
+  );
+  @override
+  late final GeneratedColumn<double> difference = GeneratedColumn<double>(
+    'difference',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('reconciled'),
+  );
+  static const VerificationMeta _reconciledByMeta = const VerificationMeta(
+    'reconciledBy',
+  );
+  @override
+  late final GeneratedColumn<String> reconciledBy = GeneratedColumn<String>(
+    'reconciled_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reconciledAtMeta = const VerificationMeta(
+    'reconciledAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> reconciledAt = GeneratedColumn<DateTime>(
+    'reconciled_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    year,
+    month,
+    recordedTotal,
+    countedCash,
+    countedMomo,
+    countedOther,
+    countedTotal,
+    difference,
+    note,
+    status,
+    reconciledBy,
+    reconciledAt,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'welfare_reconciliations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WelfareReconciliation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('year')) {
+      context.handle(
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_yearMeta);
+    }
+    if (data.containsKey('month')) {
+      context.handle(
+        _monthMeta,
+        month.isAcceptableOrUnknown(data['month']!, _monthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_monthMeta);
+    }
+    if (data.containsKey('recorded_total')) {
+      context.handle(
+        _recordedTotalMeta,
+        recordedTotal.isAcceptableOrUnknown(
+          data['recorded_total']!,
+          _recordedTotalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('counted_cash')) {
+      context.handle(
+        _countedCashMeta,
+        countedCash.isAcceptableOrUnknown(
+          data['counted_cash']!,
+          _countedCashMeta,
+        ),
+      );
+    }
+    if (data.containsKey('counted_momo')) {
+      context.handle(
+        _countedMomoMeta,
+        countedMomo.isAcceptableOrUnknown(
+          data['counted_momo']!,
+          _countedMomoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('counted_other')) {
+      context.handle(
+        _countedOtherMeta,
+        countedOther.isAcceptableOrUnknown(
+          data['counted_other']!,
+          _countedOtherMeta,
+        ),
+      );
+    }
+    if (data.containsKey('counted_total')) {
+      context.handle(
+        _countedTotalMeta,
+        countedTotal.isAcceptableOrUnknown(
+          data['counted_total']!,
+          _countedTotalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('difference')) {
+      context.handle(
+        _differenceMeta,
+        difference.isAcceptableOrUnknown(data['difference']!, _differenceMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('reconciled_by')) {
+      context.handle(
+        _reconciledByMeta,
+        reconciledBy.isAcceptableOrUnknown(
+          data['reconciled_by']!,
+          _reconciledByMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reconciled_at')) {
+      context.handle(
+        _reconciledAtMeta,
+        reconciledAt.isAcceptableOrUnknown(
+          data['reconciled_at']!,
+          _reconciledAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {year, month};
+  @override
+  WelfareReconciliation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WelfareReconciliation(
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      )!,
+      month: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}month'],
+      )!,
+      recordedTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}recorded_total'],
+      )!,
+      countedCash: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}counted_cash'],
+      )!,
+      countedMomo: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}counted_momo'],
+      )!,
+      countedOther: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}counted_other'],
+      )!,
+      countedTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}counted_total'],
+      )!,
+      difference: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}difference'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      reconciledBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reconciled_by'],
+      ),
+      reconciledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reconciled_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WelfareReconciliationsTable createAlias(String alias) {
+    return $WelfareReconciliationsTable(attachedDatabase, alias);
+  }
+}
+
+class WelfareReconciliation extends DataClass
+    implements Insertable<WelfareReconciliation> {
+  final int year;
+  final int month;
+  final double recordedTotal;
+  final double countedCash;
+  final double countedMomo;
+  final double countedOther;
+  final double countedTotal;
+  final double difference;
+  final String? note;
+  final String status;
+  final String? reconciledBy;
+  final DateTime? reconciledAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const WelfareReconciliation({
+    required this.year,
+    required this.month,
+    required this.recordedTotal,
+    required this.countedCash,
+    required this.countedMomo,
+    required this.countedOther,
+    required this.countedTotal,
+    required this.difference,
+    this.note,
+    required this.status,
+    this.reconciledBy,
+    this.reconciledAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['year'] = Variable<int>(year);
+    map['month'] = Variable<int>(month);
+    map['recorded_total'] = Variable<double>(recordedTotal);
+    map['counted_cash'] = Variable<double>(countedCash);
+    map['counted_momo'] = Variable<double>(countedMomo);
+    map['counted_other'] = Variable<double>(countedOther);
+    map['counted_total'] = Variable<double>(countedTotal);
+    map['difference'] = Variable<double>(difference);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || reconciledBy != null) {
+      map['reconciled_by'] = Variable<String>(reconciledBy);
+    }
+    if (!nullToAbsent || reconciledAt != null) {
+      map['reconciled_at'] = Variable<DateTime>(reconciledAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  WelfareReconciliationsCompanion toCompanion(bool nullToAbsent) {
+    return WelfareReconciliationsCompanion(
+      year: Value(year),
+      month: Value(month),
+      recordedTotal: Value(recordedTotal),
+      countedCash: Value(countedCash),
+      countedMomo: Value(countedMomo),
+      countedOther: Value(countedOther),
+      countedTotal: Value(countedTotal),
+      difference: Value(difference),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      status: Value(status),
+      reconciledBy: reconciledBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reconciledBy),
+      reconciledAt: reconciledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reconciledAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory WelfareReconciliation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WelfareReconciliation(
+      year: serializer.fromJson<int>(json['year']),
+      month: serializer.fromJson<int>(json['month']),
+      recordedTotal: serializer.fromJson<double>(json['recordedTotal']),
+      countedCash: serializer.fromJson<double>(json['countedCash']),
+      countedMomo: serializer.fromJson<double>(json['countedMomo']),
+      countedOther: serializer.fromJson<double>(json['countedOther']),
+      countedTotal: serializer.fromJson<double>(json['countedTotal']),
+      difference: serializer.fromJson<double>(json['difference']),
+      note: serializer.fromJson<String?>(json['note']),
+      status: serializer.fromJson<String>(json['status']),
+      reconciledBy: serializer.fromJson<String?>(json['reconciledBy']),
+      reconciledAt: serializer.fromJson<DateTime?>(json['reconciledAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'year': serializer.toJson<int>(year),
+      'month': serializer.toJson<int>(month),
+      'recordedTotal': serializer.toJson<double>(recordedTotal),
+      'countedCash': serializer.toJson<double>(countedCash),
+      'countedMomo': serializer.toJson<double>(countedMomo),
+      'countedOther': serializer.toJson<double>(countedOther),
+      'countedTotal': serializer.toJson<double>(countedTotal),
+      'difference': serializer.toJson<double>(difference),
+      'note': serializer.toJson<String?>(note),
+      'status': serializer.toJson<String>(status),
+      'reconciledBy': serializer.toJson<String?>(reconciledBy),
+      'reconciledAt': serializer.toJson<DateTime?>(reconciledAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  WelfareReconciliation copyWith({
+    int? year,
+    int? month,
+    double? recordedTotal,
+    double? countedCash,
+    double? countedMomo,
+    double? countedOther,
+    double? countedTotal,
+    double? difference,
+    Value<String?> note = const Value.absent(),
+    String? status,
+    Value<String?> reconciledBy = const Value.absent(),
+    Value<DateTime?> reconciledAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => WelfareReconciliation(
+    year: year ?? this.year,
+    month: month ?? this.month,
+    recordedTotal: recordedTotal ?? this.recordedTotal,
+    countedCash: countedCash ?? this.countedCash,
+    countedMomo: countedMomo ?? this.countedMomo,
+    countedOther: countedOther ?? this.countedOther,
+    countedTotal: countedTotal ?? this.countedTotal,
+    difference: difference ?? this.difference,
+    note: note.present ? note.value : this.note,
+    status: status ?? this.status,
+    reconciledBy: reconciledBy.present ? reconciledBy.value : this.reconciledBy,
+    reconciledAt: reconciledAt.present ? reconciledAt.value : this.reconciledAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  WelfareReconciliation copyWithCompanion(
+    WelfareReconciliationsCompanion data,
+  ) {
+    return WelfareReconciliation(
+      year: data.year.present ? data.year.value : this.year,
+      month: data.month.present ? data.month.value : this.month,
+      recordedTotal: data.recordedTotal.present
+          ? data.recordedTotal.value
+          : this.recordedTotal,
+      countedCash: data.countedCash.present
+          ? data.countedCash.value
+          : this.countedCash,
+      countedMomo: data.countedMomo.present
+          ? data.countedMomo.value
+          : this.countedMomo,
+      countedOther: data.countedOther.present
+          ? data.countedOther.value
+          : this.countedOther,
+      countedTotal: data.countedTotal.present
+          ? data.countedTotal.value
+          : this.countedTotal,
+      difference: data.difference.present
+          ? data.difference.value
+          : this.difference,
+      note: data.note.present ? data.note.value : this.note,
+      status: data.status.present ? data.status.value : this.status,
+      reconciledBy: data.reconciledBy.present
+          ? data.reconciledBy.value
+          : this.reconciledBy,
+      reconciledAt: data.reconciledAt.present
+          ? data.reconciledAt.value
+          : this.reconciledAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WelfareReconciliation(')
+          ..write('year: $year, ')
+          ..write('month: $month, ')
+          ..write('recordedTotal: $recordedTotal, ')
+          ..write('countedCash: $countedCash, ')
+          ..write('countedMomo: $countedMomo, ')
+          ..write('countedOther: $countedOther, ')
+          ..write('countedTotal: $countedTotal, ')
+          ..write('difference: $difference, ')
+          ..write('note: $note, ')
+          ..write('status: $status, ')
+          ..write('reconciledBy: $reconciledBy, ')
+          ..write('reconciledAt: $reconciledAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    year,
+    month,
+    recordedTotal,
+    countedCash,
+    countedMomo,
+    countedOther,
+    countedTotal,
+    difference,
+    note,
+    status,
+    reconciledBy,
+    reconciledAt,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WelfareReconciliation &&
+          other.year == this.year &&
+          other.month == this.month &&
+          other.recordedTotal == this.recordedTotal &&
+          other.countedCash == this.countedCash &&
+          other.countedMomo == this.countedMomo &&
+          other.countedOther == this.countedOther &&
+          other.countedTotal == this.countedTotal &&
+          other.difference == this.difference &&
+          other.note == this.note &&
+          other.status == this.status &&
+          other.reconciledBy == this.reconciledBy &&
+          other.reconciledAt == this.reconciledAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class WelfareReconciliationsCompanion
+    extends UpdateCompanion<WelfareReconciliation> {
+  final Value<int> year;
+  final Value<int> month;
+  final Value<double> recordedTotal;
+  final Value<double> countedCash;
+  final Value<double> countedMomo;
+  final Value<double> countedOther;
+  final Value<double> countedTotal;
+  final Value<double> difference;
+  final Value<String?> note;
+  final Value<String> status;
+  final Value<String?> reconciledBy;
+  final Value<DateTime?> reconciledAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const WelfareReconciliationsCompanion({
+    this.year = const Value.absent(),
+    this.month = const Value.absent(),
+    this.recordedTotal = const Value.absent(),
+    this.countedCash = const Value.absent(),
+    this.countedMomo = const Value.absent(),
+    this.countedOther = const Value.absent(),
+    this.countedTotal = const Value.absent(),
+    this.difference = const Value.absent(),
+    this.note = const Value.absent(),
+    this.status = const Value.absent(),
+    this.reconciledBy = const Value.absent(),
+    this.reconciledAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WelfareReconciliationsCompanion.insert({
+    required int year,
+    required int month,
+    this.recordedTotal = const Value.absent(),
+    this.countedCash = const Value.absent(),
+    this.countedMomo = const Value.absent(),
+    this.countedOther = const Value.absent(),
+    this.countedTotal = const Value.absent(),
+    this.difference = const Value.absent(),
+    this.note = const Value.absent(),
+    this.status = const Value.absent(),
+    this.reconciledBy = const Value.absent(),
+    this.reconciledAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : year = Value(year),
+       month = Value(month),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<WelfareReconciliation> custom({
+    Expression<int>? year,
+    Expression<int>? month,
+    Expression<double>? recordedTotal,
+    Expression<double>? countedCash,
+    Expression<double>? countedMomo,
+    Expression<double>? countedOther,
+    Expression<double>? countedTotal,
+    Expression<double>? difference,
+    Expression<String>? note,
+    Expression<String>? status,
+    Expression<String>? reconciledBy,
+    Expression<DateTime>? reconciledAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (year != null) 'year': year,
+      if (month != null) 'month': month,
+      if (recordedTotal != null) 'recorded_total': recordedTotal,
+      if (countedCash != null) 'counted_cash': countedCash,
+      if (countedMomo != null) 'counted_momo': countedMomo,
+      if (countedOther != null) 'counted_other': countedOther,
+      if (countedTotal != null) 'counted_total': countedTotal,
+      if (difference != null) 'difference': difference,
+      if (note != null) 'note': note,
+      if (status != null) 'status': status,
+      if (reconciledBy != null) 'reconciled_by': reconciledBy,
+      if (reconciledAt != null) 'reconciled_at': reconciledAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WelfareReconciliationsCompanion copyWith({
+    Value<int>? year,
+    Value<int>? month,
+    Value<double>? recordedTotal,
+    Value<double>? countedCash,
+    Value<double>? countedMomo,
+    Value<double>? countedOther,
+    Value<double>? countedTotal,
+    Value<double>? difference,
+    Value<String?>? note,
+    Value<String>? status,
+    Value<String?>? reconciledBy,
+    Value<DateTime?>? reconciledAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return WelfareReconciliationsCompanion(
+      year: year ?? this.year,
+      month: month ?? this.month,
+      recordedTotal: recordedTotal ?? this.recordedTotal,
+      countedCash: countedCash ?? this.countedCash,
+      countedMomo: countedMomo ?? this.countedMomo,
+      countedOther: countedOther ?? this.countedOther,
+      countedTotal: countedTotal ?? this.countedTotal,
+      difference: difference ?? this.difference,
+      note: note ?? this.note,
+      status: status ?? this.status,
+      reconciledBy: reconciledBy ?? this.reconciledBy,
+      reconciledAt: reconciledAt ?? this.reconciledAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (year.present) {
+      map['year'] = Variable<int>(year.value);
+    }
+    if (month.present) {
+      map['month'] = Variable<int>(month.value);
+    }
+    if (recordedTotal.present) {
+      map['recorded_total'] = Variable<double>(recordedTotal.value);
+    }
+    if (countedCash.present) {
+      map['counted_cash'] = Variable<double>(countedCash.value);
+    }
+    if (countedMomo.present) {
+      map['counted_momo'] = Variable<double>(countedMomo.value);
+    }
+    if (countedOther.present) {
+      map['counted_other'] = Variable<double>(countedOther.value);
+    }
+    if (countedTotal.present) {
+      map['counted_total'] = Variable<double>(countedTotal.value);
+    }
+    if (difference.present) {
+      map['difference'] = Variable<double>(difference.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (reconciledBy.present) {
+      map['reconciled_by'] = Variable<String>(reconciledBy.value);
+    }
+    if (reconciledAt.present) {
+      map['reconciled_at'] = Variable<DateTime>(reconciledAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WelfareReconciliationsCompanion(')
+          ..write('year: $year, ')
+          ..write('month: $month, ')
+          ..write('recordedTotal: $recordedTotal, ')
+          ..write('countedCash: $countedCash, ')
+          ..write('countedMomo: $countedMomo, ')
+          ..write('countedOther: $countedOther, ')
+          ..write('countedTotal: $countedTotal, ')
+          ..write('difference: $difference, ')
+          ..write('note: $note, ')
+          ..write('status: $status, ')
+          ..write('reconciledBy: $reconciledBy, ')
+          ..write('reconciledAt: $reconciledAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3251,6 +4076,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
+  late final $WelfareReconciliationsTable welfareReconciliations =
+      $WelfareReconciliationsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3260,6 +4087,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     welfarePayments,
     welfareSettings,
     syncOutbox,
+    welfareReconciliations,
   ];
 }
 
@@ -4793,6 +5621,424 @@ typedef $$SyncOutboxTableProcessedTableManager =
       SyncOutboxItem,
       PrefetchHooks Function()
     >;
+typedef $$WelfareReconciliationsTableCreateCompanionBuilder =
+    WelfareReconciliationsCompanion Function({
+      required int year,
+      required int month,
+      Value<double> recordedTotal,
+      Value<double> countedCash,
+      Value<double> countedMomo,
+      Value<double> countedOther,
+      Value<double> countedTotal,
+      Value<double> difference,
+      Value<String?> note,
+      Value<String> status,
+      Value<String?> reconciledBy,
+      Value<DateTime?> reconciledAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$WelfareReconciliationsTableUpdateCompanionBuilder =
+    WelfareReconciliationsCompanion Function({
+      Value<int> year,
+      Value<int> month,
+      Value<double> recordedTotal,
+      Value<double> countedCash,
+      Value<double> countedMomo,
+      Value<double> countedOther,
+      Value<double> countedTotal,
+      Value<double> difference,
+      Value<String?> note,
+      Value<String> status,
+      Value<String?> reconciledBy,
+      Value<DateTime?> reconciledAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$WelfareReconciliationsTableFilterComposer
+    extends Composer<_$AppDatabase, $WelfareReconciliationsTable> {
+  $$WelfareReconciliationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get month => $composableBuilder(
+    column: $table.month,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get recordedTotal => $composableBuilder(
+    column: $table.recordedTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get countedCash => $composableBuilder(
+    column: $table.countedCash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get countedMomo => $composableBuilder(
+    column: $table.countedMomo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get countedOther => $composableBuilder(
+    column: $table.countedOther,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get countedTotal => $composableBuilder(
+    column: $table.countedTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get difference => $composableBuilder(
+    column: $table.difference,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reconciledBy => $composableBuilder(
+    column: $table.reconciledBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get reconciledAt => $composableBuilder(
+    column: $table.reconciledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WelfareReconciliationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $WelfareReconciliationsTable> {
+  $$WelfareReconciliationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get month => $composableBuilder(
+    column: $table.month,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get recordedTotal => $composableBuilder(
+    column: $table.recordedTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get countedCash => $composableBuilder(
+    column: $table.countedCash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get countedMomo => $composableBuilder(
+    column: $table.countedMomo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get countedOther => $composableBuilder(
+    column: $table.countedOther,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get countedTotal => $composableBuilder(
+    column: $table.countedTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get difference => $composableBuilder(
+    column: $table.difference,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reconciledBy => $composableBuilder(
+    column: $table.reconciledBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get reconciledAt => $composableBuilder(
+    column: $table.reconciledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WelfareReconciliationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WelfareReconciliationsTable> {
+  $$WelfareReconciliationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get year =>
+      $composableBuilder(column: $table.year, builder: (column) => column);
+
+  GeneratedColumn<int> get month =>
+      $composableBuilder(column: $table.month, builder: (column) => column);
+
+  GeneratedColumn<double> get recordedTotal => $composableBuilder(
+    column: $table.recordedTotal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get countedCash => $composableBuilder(
+    column: $table.countedCash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get countedMomo => $composableBuilder(
+    column: $table.countedMomo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get countedOther => $composableBuilder(
+    column: $table.countedOther,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get countedTotal => $composableBuilder(
+    column: $table.countedTotal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get difference => $composableBuilder(
+    column: $table.difference,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get reconciledBy => $composableBuilder(
+    column: $table.reconciledBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get reconciledAt => $composableBuilder(
+    column: $table.reconciledAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$WelfareReconciliationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WelfareReconciliationsTable,
+          WelfareReconciliation,
+          $$WelfareReconciliationsTableFilterComposer,
+          $$WelfareReconciliationsTableOrderingComposer,
+          $$WelfareReconciliationsTableAnnotationComposer,
+          $$WelfareReconciliationsTableCreateCompanionBuilder,
+          $$WelfareReconciliationsTableUpdateCompanionBuilder,
+          (
+            WelfareReconciliation,
+            BaseReferences<
+              _$AppDatabase,
+              $WelfareReconciliationsTable,
+              WelfareReconciliation
+            >,
+          ),
+          WelfareReconciliation,
+          PrefetchHooks Function()
+        > {
+  $$WelfareReconciliationsTableTableManager(
+    _$AppDatabase db,
+    $WelfareReconciliationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WelfareReconciliationsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$WelfareReconciliationsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$WelfareReconciliationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> year = const Value.absent(),
+                Value<int> month = const Value.absent(),
+                Value<double> recordedTotal = const Value.absent(),
+                Value<double> countedCash = const Value.absent(),
+                Value<double> countedMomo = const Value.absent(),
+                Value<double> countedOther = const Value.absent(),
+                Value<double> countedTotal = const Value.absent(),
+                Value<double> difference = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> reconciledBy = const Value.absent(),
+                Value<DateTime?> reconciledAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WelfareReconciliationsCompanion(
+                year: year,
+                month: month,
+                recordedTotal: recordedTotal,
+                countedCash: countedCash,
+                countedMomo: countedMomo,
+                countedOther: countedOther,
+                countedTotal: countedTotal,
+                difference: difference,
+                note: note,
+                status: status,
+                reconciledBy: reconciledBy,
+                reconciledAt: reconciledAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int year,
+                required int month,
+                Value<double> recordedTotal = const Value.absent(),
+                Value<double> countedCash = const Value.absent(),
+                Value<double> countedMomo = const Value.absent(),
+                Value<double> countedOther = const Value.absent(),
+                Value<double> countedTotal = const Value.absent(),
+                Value<double> difference = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> reconciledBy = const Value.absent(),
+                Value<DateTime?> reconciledAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => WelfareReconciliationsCompanion.insert(
+                year: year,
+                month: month,
+                recordedTotal: recordedTotal,
+                countedCash: countedCash,
+                countedMomo: countedMomo,
+                countedOther: countedOther,
+                countedTotal: countedTotal,
+                difference: difference,
+                note: note,
+                status: status,
+                reconciledBy: reconciledBy,
+                reconciledAt: reconciledAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $WelfareReconciliationsTable,
+                    WelfareReconciliation
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $WelfareReconciliationsTable,
+                    WelfareReconciliation
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WelfareReconciliationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WelfareReconciliationsTable,
+      WelfareReconciliation,
+      $$WelfareReconciliationsTableFilterComposer,
+      $$WelfareReconciliationsTableOrderingComposer,
+      $$WelfareReconciliationsTableAnnotationComposer,
+      $$WelfareReconciliationsTableCreateCompanionBuilder,
+      $$WelfareReconciliationsTableUpdateCompanionBuilder,
+      (
+        WelfareReconciliation,
+        BaseReferences<
+          _$AppDatabase,
+          $WelfareReconciliationsTable,
+          WelfareReconciliation
+        >,
+      ),
+      WelfareReconciliation,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4805,4 +6051,9 @@ class $AppDatabaseManager {
       $$WelfareSettingsTableTableManager(_db, _db.welfareSettings);
   $$SyncOutboxTableTableManager get syncOutbox =>
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
+  $$WelfareReconciliationsTableTableManager get welfareReconciliations =>
+      $$WelfareReconciliationsTableTableManager(
+        _db,
+        _db.welfareReconciliations,
+      );
 }
